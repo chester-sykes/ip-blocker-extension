@@ -46,7 +46,15 @@ html,body {
   margin: 0;
 }
 
-p{
+#statusMessage {
+  margin: 0 0 1rem 0;
+  padding: 0.5rem;
+  border-radius: 0.25rem;
+  background-color: #fde8e8;
+  color: #8a1c1c;
+}
+
+p, label {
   margin: 0;
 }
 

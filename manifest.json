@@ -1,10 +1,11 @@
 {
     "name": "IP Blocker",
-    "description": "Blocks all request to IP addresses. You have the option to allow all private IP addresses and to add IP addresses to an allow list",
+    "description": "Blocks navigation to IP addresses (IPv4 and IPv6). Optionally allow private ranges and individual IPv4 addresses.",
     "manifest_version": 3,
-    "version": "1.0.0",
+    "version": "1.1.0",
     "background": {
-      "service_worker": "background.js"
+      "service_worker": "background.js",
+      "type": "module"
     },
     "permissions": [
       "declarativeNetRequest"
@@ -14,9 +15,9 @@
       "default_popup": "popup.html",
       "default_icon": {
         "16": "images/favicon16.png",
-        "32": "/images/favicon32.png",
-        "48": "/images/icon48.png",
-        "128": "/images/icon128.png"
+        "32": "images/favicon32.png",
+        "48": "images/icon48.png",
+        "128": "images/icon128.png"
       }
     },
     "icons": {
@@ -24,6 +25,5 @@
       "32": "images/favicon32.png",
       "48": "images/icon48.png",
       "128": "images/icon128.png"
-      }
-
-  }
+    }
+}

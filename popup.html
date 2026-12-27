@@ -1,30 +1,31 @@
-<html>
+<!DOCTYPE html>
+<html lang="en">
     <head>
+        <meta charset="utf-8">
         <link rel="stylesheet" href="popup.css">
         <title>IP Blocker</title>
     </head>
     <body>
         <div class="container">
             <div class="flex flex-col">
+                <p id="statusMessage" role="alert" class="hidden"></p>
                 <div class="flex" id="privateIPContainer">
                     <input type="checkbox" id="privateIpCheckbox">
-                    <p id="enablePrivateIps">Enable Private IPs?</p>
+                    <label id="enablePrivateIps" for="privateIpCheckbox">Enable Private IPs?</label>
                 </div>
-                
-    
+
                 <div class="flex flex-col gap-y-4">
                     <ul id="allowedIpList" class="flex flex-col"></ul>
-    
+
                     <form id="newIpForm">
-                        <input type="text" id="newIpInput" placeholder="Add new allowed IP">
+                        <input type="text" id="newIpInput" placeholder="Add new allowed IP" autocomplete="off" spellcheck="false">
                         <input type="submit" id="newIpSubmit" class="btn submitBtn">
                     </form>
-                    <p id="errorMessage"></p>
+                    <p id="errorMessage" role="alert"></p>
                 </div>
             </div>
-            
         </div>
 
-        <script src="popup.js"></script>
+        <script type="module" src="popup.js"></script>
     </body>
 </html>
