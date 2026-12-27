@@ -5,6 +5,8 @@ The extension allows you to enable private IP addresses and to add IPv4 addresse
 
 ## What is and isn't blocked
 - Blocked: top-level navigation (typing, pasting or clicking a link) to any IPv4 address or IPv6 literal, including URLs that put the address behind a username such as `http://name@1.2.3.4/`.
+- "Private" means the three RFC 1918 ranges: `10.x.x.x`, `172.16.x.x` to `172.31.x.x` and `192.168.x.x`. Other local addresses, such as `127.0.0.1`, stay blocked unless you add them to the allow list.
+- If the extension cannot set up its blocking rules, the toolbar icon shows a red `!` and the popup explains what happened.
 - Not blocked: requests a page makes in the background (images, scripts, iframes, fetches) to an IP address. The extension only guards the page you navigate to.
 - The extension cannot control what Chrome does before a navigation starts, such as address bar suggestions or preloading. If that matters to you, turn off "Preload pages" in Chrome's settings.
 
@@ -20,4 +22,5 @@ npm test
 
 - `lib/rules.js` builds the blocking and allow rules and validates addresses.
 - `lib/store.js` reads and writes the rules through `chrome.declarativeNetRequest`.
-- `popup.js` and `background.js` are thin wrappers around those two files.
+- `lib/badge.js` shows the warning on the toolbar icon.
+- `popup.js` and `background.js` are thin wrappers around those files.

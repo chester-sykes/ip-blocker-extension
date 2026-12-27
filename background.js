@@ -7,8 +7,9 @@ import { ensureBlocking } from "./lib/store.js";
 // pass unnoticed.
 //
 // The rules are stored by Chrome and stay in force while this service worker
-// is asleep, so this only needs to run on install, update and browser
-// start-up. The popup runs the same check each time it is opened.
+// is asleep. The check runs whenever the worker starts, and on install, update
+// and browser start-up; it only writes when something is out of date. The
+// popup runs the same check each time it is opened.
 async function sync() {
     const active = await ensureBlocking(chrome.declarativeNetRequest);
     await showBlockingStatus(chrome.action, active);
@@ -16,3 +17,4 @@ async function sync() {
 
 chrome.runtime.onInstalled.addListener(sync);
 chrome.runtime.onStartup.addListener(sync);
+sync();

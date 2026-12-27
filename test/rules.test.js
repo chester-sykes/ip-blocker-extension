@@ -3,7 +3,10 @@ import assert from "node:assert/strict";
 
 import {
     FIRST_USER_RULE_ID,
+    PRIORITY,
+    RULE_ID,
     blockRules,
+    privateRuleIds,
     privateAllowRule,
     userAllowRule,
     ipFromUserRule,
@@ -110,6 +113,10 @@ describe("private IP allow rule", () => {
             "http://10.0.0.1/",
             "http://10.255.255.255:8080/x",
             "http://172.16.0.1/",
+            "http://172.19.0.1/",
+            "http://172.20.0.1/",
+            "http://172.29.255.255/",
+            "http://172.30.0.1/",
             "http://172.31.255.255/",
             "http://192.168.0.1/",
             "https://192.168.1.254:8443/login",
@@ -124,8 +131,20 @@ describe("private IP allow rule", () => {
             "http://172.32.0.1/",
             "http://172.160.0.1/",
             "http://192.169.0.1/",
+            "http://192.16.0.1/",
+            "http://172.1.0.1/",
+            "http://172.2.0.1/",
+            "http://172.3.0.1/",
             "http://8.8.8.8/",
         ]);
+    });
+
+    test("does not match a hostname that merely starts like a private address", () => {
+        const pattern = new RegExp(privateAllowRule().condition.regexFilter, "i");
+        assert.equal(pattern.test("http://10.0.0.1/"), true);
+        assert.equal(pattern.test("http://10.0.0.1.example.com/"), false);
+        assert.equal(pattern.test("http://10.example.com/"), false);
+        assert.equal(pattern.test("http://192.168.example.com/"), false);
     });
 
     test("only looks at the host of the URL", () => {
@@ -181,6 +200,12 @@ describe("user allow rule", () => {
         const pattern = new RegExp(rules.at(-1).condition.regexFilter, "i");
         assert.equal(pattern.test("http://10.0.0.1/"), true);
         assert.equal(pattern.test("http://10a0b0c1/"), false);
+    });
+
+    test("refuses to build a rule from anything but a valid address", () => {
+        for (const bad of [".*", "10.0.0", "010.0.0.1", "", undefined]) {
+            assert.throws(() => userAllowRule(FIRST_USER_RULE_ID, bad), TypeError);
+        }
     });
 
     test("uses a plain allow action on top-level navigations", () => {
@@ -254,6 +279,17 @@ describe("nextUserRuleId", () => {
     });
 });
 
+describe("reserved ids and priorities", () => {
+    // Stored rules from earlier versions depend on these exact numbers.
+    test("do not change", () => {
+        assert.deepEqual({ ...RULE_ID }, { BLOCK_IPV4: 1, BLOCK_IPV6: 2, ALLOW_PRIVATE: 3 });
+        assert.deepEqual({ ...PRIORITY }, { BLOCK: 1, PRIVATE: 2, USER: 3 });
+        assert.equal(FIRST_USER_RULE_ID, 29);
+        assert.deepEqual(blockRules().map((rule) => rule.id), [1, 2]);
+        assert.equal(privateAllowRule().id, 3);
+    });
+});
+
 describe("generated patterns", () => {
     test("only use syntax that Chrome's regex engine supports", () => {
         const all = [...blockRules(), privateAllowRule(), userAllowRule(FIRST_USER_RULE_ID, "10.0.0.1")];
@@ -291,15 +327,35 @@ describe("isPrivateEnabled", () => {
 
     test("treats an incomplete version 1.0.0 set as off", () => {
         const complete = legacyRules({ privateEnabled: true });
-        for (const missingId of [1, 3, 18]) {
+        for (const missingId of [1, 2, 3, 10, 18]) {
             assert.equal(isPrivateEnabled(complete.filter((rule) => rule.id !== missingId)), false, `without ${missingId}`);
         }
+    });
+
+    test("ignores version 1.0.0 patterns on rules that are not private allow rules", () => {
+        const complete = legacyRules({ privateEnabled: true });
+        const privateIds = new Set(complete.filter((rule) => rule.priority === 2).map((rule) => rule.id));
+        const change = (patch) => complete.map((rule) => (privateIds.has(rule.id) ? { ...rule, ...patch } : rule));
+        assert.equal(isPrivateEnabled(change({ action: { type: "block" } })), false);
+        assert.equal(isPrivateEnabled(change({ priority: 1 })), false);
     });
 
     test("is not fooled by an unrelated rule with the same priority or id", () => {
         const stray = { ...userAllowRule(40, "8.8.8.8"), priority: 2 };
         assert.equal(isPrivateEnabled([...blockRules(), stray]), false);
         assert.equal(isPrivateEnabled([...blockRules(), { ...privateAllowRule(), priority: 1 }]), false);
+    });
+});
+
+describe("privateRuleIds", () => {
+    test("finds the current rule and every version 1.0.0 private rule", () => {
+        assert.deepEqual(privateRuleIds(blockRules()), []);
+        assert.deepEqual(privateRuleIds([...blockRules(), privateAllowRule()]), [3]);
+        assert.deepEqual(
+            privateRuleIds(legacyRules({ privateEnabled: true, allowedIps: ["8.8.8.8"] })).sort((a, b) => a - b),
+            Array.from({ length: 18 }, (_, i) => i + 1),
+        );
+        assert.deepEqual(privateRuleIds(legacyRules({ privateEnabled: false, allowedIps: ["8.8.8.8"] })), []);
     });
 });
 

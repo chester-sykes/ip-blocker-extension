@@ -1,7 +1,7 @@
 import { test, describe, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 
-import { FIRST_USER_RULE_ID } from "../lib/rules.js";
+import { FIRST_USER_RULE_ID, isPrivateEnabled, privateRuleIds } from "../lib/rules.js";
 import {
     syncRules,
     listAllowedIps,
@@ -172,6 +172,17 @@ describe("addAllowedIp", () => {
         assert.equal((await listAllowedIps(dnr)).length, 1);
     });
 
+    test("skips an id that is taken by a rule of another kind", async () => {
+        const stray = {
+            id: FIRST_USER_RULE_ID,
+            priority: 1,
+            action: { type: "block" },
+            condition: { regexFilter: "^https?://stray\\.example/", resourceTypes: ["main_frame"] },
+        };
+        await dnr.updateDynamicRules({ addRules: [stray] });
+        assert.deepEqual(await addAllowedIp(dnr, "8.8.8.8"), { ok: true, id: FIRST_USER_RULE_ID + 1 });
+    });
+
     test("works even when no rules exist yet", async () => {
         dnr = createFakeDnr();
         assert.deepEqual(await addAllowedIp(dnr, "8.8.8.8"), { ok: true, id: FIRST_USER_RULE_ID });
@@ -283,6 +294,34 @@ describe("private IP toggle", () => {
 
     test("reads an incomplete version 1.0.0 set as off", async () => {
         dnr = createFakeDnr(legacyRules({ privateEnabled: true }).filter((rule) => rule.id !== 1));
+        assert.equal(await isPrivateAllowed(dnr), false);
+    });
+
+    test("switching it off also removes version 1.0.0 rules that have not been upgraded", async () => {
+        dnr = createFakeDnr(legacyRules({ privateEnabled: true, allowedIps: ["8.8.8.8"] }));
+        assert.deepEqual(await setPrivateAllowed(dnr, false), { ok: true });
+        assert.deepEqual(privateRuleIds(dnr.snapshot()), []);
+        assert.equal(await isPrivateAllowed(dnr), false);
+        // The block rules and the allow list are untouched.
+        assert.equal(dnr.snapshot().filter((rule) => rule.priority === 1).length, 10);
+        assert.equal(dnr.snapshot().filter((rule) => rule.priority === 3).length, 1);
+
+        await syncRules(dnr);
+        assert.equal(await isPrivateAllowed(dnr), false);
+        assert.equal(outcome("http://192.168.1.1/"), "block");
+        assert.equal(outcome("http://8.8.8.8/"), "allow");
+    });
+
+    test("switching it on replaces version 1.0.0 rules with the current rule", async () => {
+        dnr = createFakeDnr(legacyRules({ privateEnabled: true }));
+        assert.deepEqual(await setPrivateAllowed(dnr, true), { ok: true });
+        assert.deepEqual(privateRuleIds(dnr.snapshot()), [3]);
+        assert.equal(isPrivateEnabled(dnr.snapshot()), true);
+    });
+
+    test("reports a failure if the rules cannot be read", async () => {
+        dnr.failNextRead = true;
+        assert.deepEqual(await setPrivateAllowed(dnr, true), { ok: false, error: "failed" });
         assert.equal(await isPrivateAllowed(dnr), false);
     });
 

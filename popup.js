@@ -94,6 +94,7 @@ async function renderAllowedIps() {
     try {
         const entries = await listAllowedIps(dnr);
         allowedIpList.replaceChildren(...entries.map(allowedIpRow));
+        errorMessage.textContent = "";
     } catch (error) {
         console.error("IP Blocker: could not read the allow list", error);
         errorMessage.textContent = "The allow list could not be loaded";
@@ -112,7 +113,11 @@ async function renderPrivateCheckbox() {
 // both in the popup and on the toolbar icon.
 async function renderStatus() {
     const active = await ensureBlocking(dnr);
-    showStatus(active ? "" : "Blocking is not active. Try reloading the extension.");
+    showStatus(
+        active
+            ? ""
+            : "IP Blocker could not set up its blocking rules, so IP addresses may not be blocked. Try reloading the extension.",
+    );
     await showBlockingStatus(chrome.action, active);
 }
 
@@ -133,6 +138,7 @@ newIpInput.addEventListener("input", () => {
 });
 
 privateIpCheckbox.addEventListener("change", async () => {
+    errorMessage.textContent = "";
     const result = await setPrivateAllowed(dnr, privateIpCheckbox.checked);
     if (!result.ok) errorMessage.textContent = ERROR_TEXT[result.error];
     // Always show what is really stored, even if the change failed.
