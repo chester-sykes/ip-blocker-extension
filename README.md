@@ -24,3 +24,10 @@ npm test
 - `lib/store.js` reads and writes the rules through `chrome.declarativeNetRequest`.
 - `lib/badge.js` shows the warning on the toolbar icon.
 - `popup.js` and `background.js` are thin wrappers around those files.
+
+Conventions, checked by `test/arch.test.js`:
+
+- Tests are named `functionName() - it ...` after the function under test, with no `describe` blocks, and each file in `lib/` has a test file of the same name.
+- Each behaviour is tested once, where it lives: `test/rules.test.js` owns what a rule matches, and `test/store.test.js` only checks which rules are stored.
+- Fixed values such as action types and error codes are spelled once, in a frozen constant, and used through it everywhere else.
+- `lib/` never touches `chrome.*` or the DOM, and nothing builds HTML from strings.
