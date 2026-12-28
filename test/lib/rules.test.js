@@ -388,9 +388,34 @@ it("keeps the reserved ids and priorities that stored rules depend on", () => {
     assert.equal(privateAllowRule().id, 3);
 });
 
+test("blockRules(), privateAllowRule() & userAllowRule() - they build rules with the priority, action and resource type each needs", () => {
+    const shape = (rule) => ({
+        priority: rule.priority,
+        action: rule.action,
+        resourceTypes: rule.condition.resourceTypes,
+    });
+
+    const block = { priority: PRIORITY.BLOCK, action: { type: ACTION.BLOCK }, resourceTypes: [RESOURCE_TYPE.MAIN_FRAME] };
+    assert.deepEqual(blockRules().map(shape), [block, block]);
+
+    assert.deepEqual(shape(privateAllowRule()), {
+        priority: PRIORITY.PRIVATE,
+        action: { type: ACTION.ALLOW },
+        resourceTypes: [RESOURCE_TYPE.MAIN_FRAME],
+    });
+
+    assert.deepEqual(shape(userAllowRule(FIRST_USER_RULE_ID, "10.0.0.1")), {
+        priority: PRIORITY.USER,
+        action: { type: ACTION.ALLOW },
+        resourceTypes: [RESOURCE_TYPE.MAIN_FRAME],
+    });
+});
+
 // These strings are saved in every user's browser. If one has to change,
 // check that planSync still recognises rules saved with the old text
-// (see "upgrades rules saved with an earlier pattern") before updating it.
+// (see "upgrades rules saved with an earlier pattern") before updating it,
+// and that chrome.declarativeNetRequest.isRegexSupported accepts the new one:
+// no test here can measure Chrome's limit on the size of a compiled pattern.
 test("blockRules(), privateAllowRule() & userAllowRule() - they build exactly the pattern text that earlier versions saved", () => {
     const start = String.raw`^[a-z][a-z0-9+.-]*://(?:[^/?#]*@)?`;
     const end = String.raw`(?::\d*)?(?:[/?#]|$)`;
@@ -473,6 +498,16 @@ test("isPrivateEnabled() - it is not fooled by an unrelated rule with the same p
     const stray = { ...userAllowRule(40, "8.8.8.8"), priority: 2 };
     assert.equal(isPrivateEnabled([...blockRules(), stray]), false);
     assert.equal(isPrivateEnabled([...blockRules(), { ...privateAllowRule(), priority: 1 }]), false);
+});
+
+test("isBlockingInstalled() & planSync() - they ignore fields on a stored rule that the extension does not set", () => {
+    const stored = blockRules().map((rule) => ({
+        ...rule,
+        condition: { ...rule.condition, isUrlFilterCaseSensitive: false },
+    }));
+
+    assert.equal(isBlockingInstalled(stored), true);
+    assert.equal(planSync(stored), null);
 });
 
 test("privateRuleIds() - it finds the current rule and every version 1.0.0 private rule", () => {

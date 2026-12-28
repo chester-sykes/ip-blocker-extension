@@ -8,15 +8,51 @@ import { ACTION, RESOURCE_TYPE } from "../extension/lib/rules.js";
 // The given rules in id order.
 export const byId = (rules) => [...rules].sort((a, b) => a.id - b.id);
 
+// The action types this extension has ever stored. Chrome knows others, but
+// they need extra fields, so a rule using one here would be a mistake.
+const KNOWN_ACTIONS = ["block", "allow", "allowAllRequests"];
+
+// Throws for a rule Chrome would refuse to store. Chrome checks more than
+// this; these are the mistakes a change to the rule builders could make.
+function assertStorable(rule) {
+    const { regexFilter, urlFilter, resourceTypes } = rule.condition ?? {};
+
+    if (!Number.isInteger(rule.id) || rule.id < 1) {
+        throw new Error(`invalid rule id ${rule.id}`);
+    }
+
+    if (rule.priority !== undefined && (!Number.isInteger(rule.priority) || rule.priority < 1)) {
+        throw new Error(`rule ${rule.id} has an invalid priority`);
+    }
+
+    if (!KNOWN_ACTIONS.includes(rule.action?.type)) {
+        throw new Error(`rule ${rule.id} has an unknown action type`);
+    }
+
+    if (resourceTypes !== undefined && (!Array.isArray(resourceTypes) || resourceTypes.length === 0)) {
+        throw new Error(`rule ${rule.id} has an empty resourceTypes list`);
+    }
+
+    if (regexFilter !== undefined && urlFilter !== undefined) {
+        throw new Error(`rule ${rule.id} has both a regexFilter and a urlFilter`);
+    }
+
+    if (regexFilter !== undefined) {
+        try {
+            new RegExp(regexFilter);
+        } catch {
+            throw new Error(`rule ${rule.id} has a regexFilter that does not compile`);
+        }
+    }
+}
+
 // The rules that result from an update, applied the way Chrome applies it:
-// removals first, then additions, and a bad or repeated id fails the lot.
+// removals first, then additions, and one bad or repeated rule fails the lot.
 export function applyUpdate(rules, { removeRuleIds = [], addRules = [] } = {}) {
     const next = rules.filter((rule) => !removeRuleIds.includes(rule.id));
 
     for (const rule of addRules) {
-        if (!Number.isInteger(rule.id) || rule.id < 1) {
-            throw new Error(`invalid rule id ${rule.id}`);
-        }
+        assertStorable(rule);
 
         if (next.some((existing) => existing.id === rule.id)) {
             throw new Error(`duplicate rule id ${rule.id}`);
@@ -72,6 +108,8 @@ export function createFakeDnr(initialRules = []) {
 // Decides the outcome for a request the way declarativeNetRequest does:
 // the highest priority matching rule wins, and allow beats block on a tie.
 // Only regexFilter rules are understood; anything else is a test failure.
+// A rule with no resourceTypes applies to everything except a top-level
+// navigation, which is how Chrome reads it.
 // The URL is normalised first, as Chrome does before it matches any rule, so
 // alternative spellings of an address (hex, octal, a single number) count.
 // Returns ACTION.ALLOW or ACTION.BLOCK.
@@ -86,7 +124,11 @@ export function decide(rules, rawUrl, resourceType = RESOURCE_TYPE.MAIN_FRAME) {
             throw new Error(`rule ${rule.id} has no regexFilter`);
         }
 
-        if (resourceTypes && !resourceTypes.includes(resourceType)) {
+        const applies = resourceTypes
+            ? resourceTypes.includes(resourceType)
+            : resourceType !== RESOURCE_TYPE.MAIN_FRAME;
+
+        if (!applies) {
             continue;
         }
 

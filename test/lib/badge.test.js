@@ -3,13 +3,14 @@ import assert from "node:assert/strict";
 
 import { showBlockingStatus } from "../../extension/lib/badge.js";
 
-// Stand-in for chrome.action that remembers what was last set.
+// Stand-in for chrome.action that remembers what was last set. Nothing is
+// set to begin with, so a test cannot pass without the code under test.
 // `failing` lists the settings ("text", "title", "color") that reject.
 // Like the real API, each setting takes effect a little later. The earlier a
 // setting is applied the slower it is here, so the order, and everything
 // being in place on return, only hold if each call is awaited.
 function createFakeAction({ failing = [] } = {}) {
-    const state = { text: "", title: "IP Blocker", color: null };
+    const state = { text: undefined, title: undefined, color: undefined };
     const order = [];
 
     const set = (key) => async (details) => {
@@ -45,13 +46,13 @@ test("showBlockingStatus() - it shows a warning badge and tooltip when blocking 
     await showBlockingStatus(action, false);
     assert.equal(action.state.text, "!");
     assert.match(action.state.title, /could not/i);
-    assert.notEqual(action.state.color, null);
+    assert.equal(action.state.color, "#d93025");
 });
 
 test("showBlockingStatus() - it sets the colour before the badge appears", async () => {
     const action = createFakeAction();
     await showBlockingStatus(action, false);
-    assert.ok(action.order.indexOf("color") < action.order.indexOf("text"));
+    assert.deepEqual(action.order, ["color", "text", "title"]);
 });
 
 test("showBlockingStatus() - it still sets the rest when one setting fails", async () => {
