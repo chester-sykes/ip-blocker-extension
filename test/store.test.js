@@ -7,7 +7,7 @@ import {
     blockRules,
     privateAllowRule,
     userAllowRule,
-} from "../lib/rules.js";
+} from "../extension/lib/rules.js";
 import {
     ERROR,
     syncRules,
@@ -19,7 +19,7 @@ import {
     isBlockingActive,
     isPrivateAllowed,
     setPrivateAllowed,
-} from "../lib/store.js";
+} from "../extension/lib/store.js";
 import { byId, createFakeDnr, legacyRules } from "./helpers.js";
 
 // These tests check which rules the store reads and writes. What a rule

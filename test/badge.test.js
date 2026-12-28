@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { showBlockingStatus } from "../lib/badge.js";
+import { showBlockingStatus } from "../extension/lib/badge.js";
 
 // Stand-in for chrome.action that remembers what was last set.
 // `failing` lists the settings ("text", "title", "color") that reject.

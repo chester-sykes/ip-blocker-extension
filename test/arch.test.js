@@ -39,11 +39,12 @@ const withoutComments = (source) =>
         .join("\n");
 
 const everyFile = textFilesUnder();
-const libFiles = everyFile.filter((path) => /^lib\/[^/]+\.js$/.test(path));
-const shippedFiles = [...everyFile.filter((path) => /^[^/]+\.js$/.test(path)), ...libFiles];
+// Everything Chrome is given lives in extension/, and nothing else does.
+const shippedFiles = everyFile.filter((path) => /^extension\/.+\.js$/.test(path));
+const libFiles = shippedFiles.filter((path) => /^extension\/lib\/[^/]+\.js$/.test(path));
 const testFiles = everyFile.filter((path) => /^test\/[^/]+\.test\.js$/.test(path));
 
-const libFor = (testFile) => testFile.replace(/^test\/(.+)\.test\.js$/, "lib/$1.js");
+const libFor = (testFile) => testFile.replace(/^test\/(.+)\.test\.js$/, "extension/lib/$1.js");
 
 // The title of every test(...) call, however it is quoted or indented, and
 // including variants such as test.skip(...).
@@ -52,7 +53,7 @@ const testTitles = (source) =>
 const functionsNamedIn = (title) => [...title.split(" - ")[0].matchAll(/([A-Za-z_$][\w$]*)\(\)/g)].map((m) => m[1]);
 
 // The constants that own the fixed values, and the file each one lives in.
-const OWNERS = { "lib/rules.js": ["ACTION", "RESOURCE_TYPE"], "lib/store.js": ["ERROR"] };
+const OWNERS = { "extension/lib/rules.js": ["ACTION", "RESOURCE_TYPE"], "extension/lib/store.js": ["ERROR"] };
 
 it("uses no em dashes in any file", () => {
     const emDash = String.fromCodePoint(0x2014);

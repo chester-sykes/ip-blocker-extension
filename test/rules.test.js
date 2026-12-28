@@ -17,7 +17,7 @@ import {
     isValidIpv4,
     nextUserRuleId,
     planSync,
-} from "../lib/rules.js";
+} from "../extension/lib/rules.js";
 import { applyUpdate, byId, decide, legacyRules } from "./helpers.js";
 
 const assertBlocked = (rules, urls) => {

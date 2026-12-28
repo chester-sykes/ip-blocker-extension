@@ -14,20 +14,22 @@ The extension allows you to enable private IP addresses and to add IPv4 addresse
 Your allow list and private IP setting are kept. Allow list entries written with leading zeros (such as `010.0.0.1`) are removed, because they never matched the address they appeared to; add them again without the zeros.
 
 ## Development
-The rule logic lives in `lib/` and has no dependency on the browser, so it is covered by unit tests that run with Node's built-in test runner (Node 22 or later, nothing to install):
+Everything Chrome is given lives in `extension/`: that folder is what you choose with "Load unpacked" on `chrome://extensions`, and what goes into the Web Store zip. The tests, this README and the workflow stay outside it. There is no build step, so the files in `extension/` are exactly the files Chrome runs.
+
+The rule logic lives in `extension/lib/` and has no dependency on the browser, so it is covered by unit tests that run with Node's built-in test runner (Node 22 or later, nothing to install):
 
 ```
 npm test
 ```
 
-- `lib/rules.js` builds the blocking and allow rules and validates addresses.
-- `lib/store.js` reads and writes the rules through `chrome.declarativeNetRequest`.
-- `lib/badge.js` shows the warning on the toolbar icon.
-- `popup.js` and `background.js` are thin wrappers around those files.
+- `extension/lib/rules.js` builds the blocking and allow rules and validates addresses.
+- `extension/lib/store.js` reads and writes the rules through `chrome.declarativeNetRequest`.
+- `extension/lib/badge.js` shows the warning on the toolbar icon.
+- `extension/popup.js` and `extension/background.js` are thin wrappers around those files.
 
 Conventions (`test/arch.test.js` checks the ones that can be checked mechanically):
 
-- A test of one function is written with `test(...)` and named `functionName() - it ...`. A test that is not about one function uses `it(...)` with a plain title. There are no `describe` blocks, and each file in `lib/` has a test file of the same name that names every function it exports.
+- A test of one function is written with `test(...)` and named `functionName() - it ...`. A test that is not about one function uses `it(...)` with a plain title. There are no `describe` blocks, and each file in `extension/lib/` has a test file of the same name that names every function it exports.
 - Each behaviour is tested once, where it lives: `test/rules.test.js` owns what a rule matches, and `test/store.test.js` only checks which rules are stored. This one is a habit, not something a test can enforce.
 - Fixed values such as action types and error codes are spelled once in the shipped code, in a frozen constant, and used through it everywhere else.
-- `lib/` never touches `chrome.*` or the DOM, and nothing builds HTML from strings.
+- `extension/lib/` never touches `chrome.*` or the DOM, and nothing builds HTML from strings.
