@@ -249,6 +249,13 @@ test("updateAllowedIp() - it refuses to overwrite a rule that is not a user allo
     assert.deepEqual(stored(), blockRules());
 });
 
+test("updateAllowedIp() - it reports a missing entry whatever address was typed", async () => {
+    const missingId = FIRST_USER_RULE_ID + 5;
+
+    assert.deepEqual(await updateAllowedIp(dnr, missingId, "not an address"), { ok: false, error: ERROR.MISSING });
+    assert.deepEqual(stored(), blockRules());
+});
+
 test("updateAllowedIp() - it reports a failure and keeps the old address", async () => {
     const { id } = await addAllowedIp(dnr, "8.8.8.8");
     dnr.failNextUpdate = true;

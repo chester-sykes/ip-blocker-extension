@@ -150,20 +150,39 @@ export async function listAllowedIps(dnr) {
 }
 
 /**
+ * The reason an address cannot be saved to the allow list, or null if it can.
+ * When an entry is being edited, `ownId` is its id, so that saving it with
+ * the address it already has is not counted as a duplicate.
+ *
+ * @param {AllowedIp[]} entries
+ * @param {string} ip
+ * @param {number} [ownId]
+ * @returns {string | null} one of ERROR, or null
+ */
+function addressError(entries, ip, ownId) {
+    if (!isValidIpv4(ip)) {
+        return ERROR.INVALID;
+    }
+
+    if (entries.some((entry) => entry.ip === ip && entry.id !== ownId)) {
+        return ERROR.DUPLICATE;
+    }
+
+    return null;
+}
+
+/**
  * @param {Dnr} dnr
  * @param {string} ip
  * @returns {Promise<SavedResult>}
  */
 export function addAllowedIp(dnr, ip) {
     return change(async () => {
-        if (!isValidIpv4(ip)) {
-            return { ok: false, error: ERROR.INVALID };
-        }
-
         const rules = await dnr.getDynamicRules();
+        const error = addressError(userEntries(rules), ip);
 
-        if (userEntries(rules).some((entry) => entry.ip === ip)) {
-            return { ok: false, error: ERROR.DUPLICATE };
+        if (error !== null) {
+            return { ok: false, error };
         }
 
         const id = nextUserRuleId(rules.map((rule) => rule.id));
@@ -183,21 +202,20 @@ export function addAllowedIp(dnr, ip) {
  */
 export function updateAllowedIp(dnr, id, ip) {
     return change(async () => {
-        if (!isValidIpv4(ip)) {
-            return { ok: false, error: ERROR.INVALID };
-        }
-
         const entries = userEntries(await dnr.getDynamicRules());
 
         if (!entries.some((entry) => entry.id === id)) {
             return { ok: false, error: ERROR.MISSING };
         }
 
-        if (entries.some((entry) => entry.ip === ip && entry.id !== id)) {
-            return { ok: false, error: ERROR.DUPLICATE };
+        const error = addressError(entries, ip, id);
+
+        if (error !== null) {
+            return { ok: false, error };
         }
 
         await dnr.updateDynamicRules({ removeRuleIds: [id], addRules: [userAllowRule(id, ip)] });
+
         return { ok: true, id };
     });
 }
