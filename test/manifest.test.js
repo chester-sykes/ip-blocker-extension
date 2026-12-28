@@ -27,3 +27,8 @@ it("points only to files that exist", () => {
 it("loads the service worker as a module", () => {
     assert.equal(manifest.background.type, "module");
 });
+
+it("has a changelog entry for the version in the manifest", () => {
+    const changelog = readFileSync(new URL("../CHANGELOG.md", import.meta.url), "utf8");
+    assert.ok(changelog.includes(`\n## [${manifest.version}]`), manifest.version);
+});

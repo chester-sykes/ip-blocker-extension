@@ -13,6 +13,8 @@ The extension allows you to enable private IP addresses and to add IPv4 addresse
 ## Upgrading from 1.0.0
 Your allow list and private IP setting are kept. Allow list entries written with leading zeros (such as `010.0.0.1`) are removed, because they never matched the address they appeared to; add them again without the zeros.
 
+The full list of changes in each version is in [CHANGELOG.md](CHANGELOG.md).
+
 ## Development
 Everything Chrome is given lives in `extension/`: that folder is what you choose with "Load unpacked" on `chrome://extensions`, and what goes into the Web Store zip. The tests, this README and the workflow stay outside it. There is no build step, so the files in `extension/` are exactly the files Chrome runs.
 
