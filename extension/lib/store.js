@@ -229,7 +229,8 @@ export function removeAllowedIp(dnr, id) {
     return change(async () => {
         const entries = userEntries(await dnr.getDynamicRules());
 
-        // Only ever remove the user's own allow rules, never a block rule.
+        // Not on the allow list, so there is nothing to remove and the user has
+        // what they asked for. This also means a block rule can never be removed.
         if (!entries.some((entry) => entry.id === id)) {
             return { ok: true };
         }
