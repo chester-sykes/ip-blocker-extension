@@ -41,11 +41,16 @@ import {
 export const ERROR = Object.freeze({ INVALID: "invalid", DUPLICATE: "duplicate", MISSING: "missing", FAILED: "failed" });
 
 /**
- * Changes are run one at a time. Each one reads the rules and then writes, so
- * two overlapping changes could otherwise pick the same rule id.
+ * The change that is being saved right now, or the last one that was.
  *
- * This holds the most recent change, so the next one can wait for it. It is
- * kept outside serial() because it has to last from one call to the next.
+ * Saving a change takes two steps: read the stored rules, then write the new
+ * ones. If two changes ran at the same time, both could read before either
+ * had written. Two addresses added together would then both be given the
+ * same rule id, and one would be lost. So each change waits for the one
+ * before it to finish, and this variable is how it knows what to wait for.
+ *
+ * It is kept outside serial() because it has to last from one call to the
+ * next.
  *
  * @type {Promise<unknown>}
  */
