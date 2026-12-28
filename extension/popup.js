@@ -15,7 +15,7 @@ import {
     updateAllowedIp,
 } from "./lib/store.js";
 
-const dnr = chrome.declarativeNetRequest;
+const rulesApi = chrome.declarativeNetRequest;
 
 const privateIpCheckbox = document.getElementById("privateIpCheckbox");
 const allowedIpList = document.getElementById("allowedIpList");
@@ -68,7 +68,7 @@ function allowedIpRow({ id, ip }) {
     // Rows are looked up by rule id, so Delete always removes the rule that
     // is stored now, whatever the address has been edited to.
     deleteBtn.addEventListener("click", async () => {
-        const result = await removeAllowedIp(dnr, id);
+        const result = await removeAllowedIp(rulesApi, id);
 
         if (result.ok) {
             await renderAllowedIps();
@@ -85,7 +85,7 @@ function allowedIpRow({ id, ip }) {
     });
 
     saveBtn.addEventListener("click", async () => {
-        const result = await updateAllowedIp(dnr, id, input.value.trim());
+        const result = await updateAllowedIp(rulesApi, id, input.value.trim());
 
         if (result.ok || result.error === ERROR.MISSING) {
             await renderAllowedIps();
@@ -106,7 +106,7 @@ function allowedIpRow({ id, ip }) {
  */
 async function renderAllowedIps() {
     try {
-        const entries = await listAllowedIps(dnr);
+        const entries = await listAllowedIps(rulesApi);
         allowedIpList.replaceChildren(...entries.map(allowedIpRow));
         errorMessage.textContent = "";
     } catch (error) {
@@ -117,7 +117,7 @@ async function renderAllowedIps() {
 
 async function renderPrivateCheckbox() {
     try {
-        privateIpCheckbox.checked = await isPrivateAllowed(dnr);
+        privateIpCheckbox.checked = await isPrivateAllowed(rulesApi);
     } catch (error) {
         console.error("IP Blocker: could not read the private IP setting", error);
     }
@@ -125,7 +125,7 @@ async function renderPrivateCheckbox() {
 
 newIpForm.addEventListener("submit", async (event) => {
     event.preventDefault();
-    const result = await addAllowedIp(dnr, newIpInput.value.trim());
+    const result = await addAllowedIp(rulesApi, newIpInput.value.trim());
 
     if (result.ok) {
         newIpInput.value = "";
@@ -141,7 +141,7 @@ newIpInput.addEventListener("input", () => {
 
 privateIpCheckbox.addEventListener("change", async () => {
     errorMessage.textContent = "";
-    const result = await setPrivateAllowed(dnr, privateIpCheckbox.checked);
+    const result = await setPrivateAllowed(rulesApi, privateIpCheckbox.checked);
 
     if (!result.ok) {
         errorMessage.textContent = ERROR_TEXT[result.error];
@@ -154,7 +154,7 @@ privateIpCheckbox.addEventListener("change", async () => {
 async function start() {
     // Bring the stored rules up to date before showing them, so the popup
     // never shows or edits rules that are about to be replaced.
-    const active = await ensureBlocking(dnr);
+    const active = await ensureBlocking(rulesApi);
 
     // Show whether blocking is working, in the popup and on the toolbar icon.
     statusMessage.textContent = active

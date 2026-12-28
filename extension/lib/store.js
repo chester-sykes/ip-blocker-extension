@@ -1,5 +1,5 @@
 /**
- * @file Reads and writes the extension's rules through `dnr`, which is
+ * @file Reads and writes the extension's rules through `rulesApi`, which is
  * chrome.declarativeNetRequest in the extension and a fake in the tests.
  *
  * Chrome's rule list is the only thing the extension stores, so "the rules"
@@ -25,7 +25,7 @@ import {
 /**
  * The parts of chrome.declarativeNetRequest this file uses.
  *
- * @typedef {object} Dnr
+ * @typedef {object} RulesApi
  * @property {() => Promise<Rule[]>} getDynamicRules
  * @property {(update: RuleUpdate) => Promise<void>} updateDynamicRules
  */
@@ -97,15 +97,15 @@ function userEntries(rules) {
  *
  * The returned promise fails if Chrome could not read or write the rules.
  *
- * @param {Dnr} dnr
+ * @param {RulesApi} rulesApi
  * @returns {Promise<void>}
  */
-export function syncRules(dnr) {
+export function syncRules(rulesApi) {
     return serial(async () => {
-        const plan = planSync(await dnr.getDynamicRules());
+        const plan = planSync(await rulesApi.getDynamicRules());
 
         if (plan !== null) {
-            await dnr.updateDynamicRules(plan);
+            await rulesApi.updateDynamicRules(plan);
         }
     });
 }
@@ -113,12 +113,12 @@ export function syncRules(dnr) {
 /**
  * Whether the block rules are really in place. False if that cannot be checked.
  *
- * @param {Dnr} dnr
+ * @param {RulesApi} rulesApi
  * @returns {Promise<boolean>}
  */
-export async function isBlockingActive(dnr) {
+export async function isBlockingActive(rulesApi) {
     try {
-        return isBlockingInstalled(await dnr.getDynamicRules());
+        return isBlockingInstalled(await rulesApi.getDynamicRules());
     } catch {
         return false;
     }
@@ -128,25 +128,25 @@ export async function isBlockingActive(dnr) {
  * Brings the rules up to date, then reports whether blocking is in place.
  * Never rejects: any failure simply means the answer is false.
  *
- * @param {Dnr} dnr
+ * @param {RulesApi} rulesApi
  * @returns {Promise<boolean>}
  */
-export async function ensureBlocking(dnr) {
+export async function ensureBlocking(rulesApi) {
     try {
-        await syncRules(dnr);
+        await syncRules(rulesApi);
     } catch (error) {
         console.error("IP Blocker: could not install the blocking rules", error);
     }
 
-    return isBlockingActive(dnr);
+    return isBlockingActive(rulesApi);
 }
 
 /**
- * @param {Dnr} dnr
+ * @param {RulesApi} rulesApi
  * @returns {Promise<AllowedIp[]>} the user's allow list, in rule id order
  */
-export async function listAllowedIps(dnr) {
-    return userEntries(await dnr.getDynamicRules());
+export async function listAllowedIps(rulesApi) {
+    return userEntries(await rulesApi.getDynamicRules());
 }
 
 /**
@@ -172,13 +172,13 @@ function validateAllowListEntry(entries, ip, ownId) {
 }
 
 /**
- * @param {Dnr} dnr
+ * @param {RulesApi} rulesApi
  * @param {string} ip
  * @returns {Promise<SavedResult>}
  */
-export function addAllowedIp(dnr, ip) {
+export function addAllowedIp(rulesApi, ip) {
     return change(async () => {
-        const rules = await dnr.getDynamicRules();
+        const rules = await rulesApi.getDynamicRules();
         const error = validateAllowListEntry(userEntries(rules), ip);
 
         if (error !== null) {
@@ -186,7 +186,7 @@ export function addAllowedIp(dnr, ip) {
         }
 
         const id = nextUserRuleId(rules.map((rule) => rule.id));
-        await dnr.updateDynamicRules({ addRules: [userAllowRule(id, ip)] });
+        await rulesApi.updateDynamicRules({ addRules: [userAllowRule(id, ip)] });
 
         return { ok: true, id };
     });
@@ -195,14 +195,14 @@ export function addAllowedIp(dnr, ip) {
 /**
  * Replaces the address of an existing allow list entry, keeping its id.
  *
- * @param {Dnr} dnr
+ * @param {RulesApi} rulesApi
  * @param {number} id
  * @param {string} ip
  * @returns {Promise<SavedResult>}
  */
-export function updateAllowedIp(dnr, id, ip) {
+export function updateAllowedIp(rulesApi, id, ip) {
     return change(async () => {
-        const entries = userEntries(await dnr.getDynamicRules());
+        const entries = userEntries(await rulesApi.getDynamicRules());
 
         if (!entries.some((entry) => entry.id === id)) {
             return { ok: false, error: ERROR.MISSING };
@@ -214,20 +214,20 @@ export function updateAllowedIp(dnr, id, ip) {
             return { ok: false, error };
         }
 
-        await dnr.updateDynamicRules({ removeRuleIds: [id], addRules: [userAllowRule(id, ip)] });
+        await rulesApi.updateDynamicRules({ removeRuleIds: [id], addRules: [userAllowRule(id, ip)] });
 
         return { ok: true, id };
     });
 }
 
 /**
- * @param {Dnr} dnr
+ * @param {RulesApi} rulesApi
  * @param {number} id
  * @returns {Promise<Result>}
  */
-export function removeAllowedIp(dnr, id) {
+export function removeAllowedIp(rulesApi, id) {
     return change(async () => {
-        const entries = userEntries(await dnr.getDynamicRules());
+        const entries = userEntries(await rulesApi.getDynamicRules());
 
         // Not on the allow list, so there is nothing to remove and the user has
         // what they asked for. This also means a block rule can never be removed.
@@ -235,34 +235,34 @@ export function removeAllowedIp(dnr, id) {
             return { ok: true };
         }
 
-        await dnr.updateDynamicRules({ removeRuleIds: [id] });
+        await rulesApi.updateDynamicRules({ removeRuleIds: [id] });
         return { ok: true };
     });
 }
 
 /**
- * @param {Dnr} dnr
+ * @param {RulesApi} rulesApi
  * @returns {Promise<boolean>}
  */
-export async function isPrivateAllowed(dnr) {
-    return isPrivateEnabled(await dnr.getDynamicRules());
+export async function isPrivateAllowed(rulesApi) {
+    return isPrivateEnabled(await rulesApi.getDynamicRules());
 }
 
 /**
- * @param {Dnr} dnr
+ * @param {RulesApi} rulesApi
  * @param {boolean} enabled
  * @returns {Promise<Result>}
  */
-export function setPrivateAllowed(dnr, enabled) {
+export function setPrivateAllowed(rulesApi, enabled) {
     return change(async () => {
         // On or off, first clear out any private rule already stored. This version
         // stores one rule whose pattern covers all the private ranges, but a browser
         // that has just updated may still hold the 18 that version 1.0.0 used, and
         // those would keep private addresses allowed with the box unticked.
-        const rules = await dnr.getDynamicRules();
+        const rules = await rulesApi.getDynamicRules();
         const rule = privateAllowRule();
 
-        await dnr.updateDynamicRules({
+        await rulesApi.updateDynamicRules({
             removeRuleIds: [...new Set([rule.id, ...privateRuleIds(rules)])],
             addRules: enabled ? [rule] : [],
         });

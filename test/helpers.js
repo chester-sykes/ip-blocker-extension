@@ -76,7 +76,7 @@ export function applyUpdate(rules, { removeRuleIds = [], addRules = [] } = {}) {
  * Mimics the parts of chrome.declarativeNetRequest the extension uses.
  * Calls resolve asynchronously so that races between callers can show up.
  */
-export function createFakeDnr(initialRules = []) {
+export function createFakeRulesApi(initialRules = []) {
     let rules = structuredClone(initialRules);
     const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
