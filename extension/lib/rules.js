@@ -47,15 +47,35 @@ export const FIRST_USER_RULE_ID = 29;
 /**
  * "scheme://" followed by optional userinfo ("user:pass@"). Userinfo cannot
  * contain "/", "?" or "#", so this never reaches past the host.
+ *
+ * Piece by piece:
+ * - `^` the start of the URL
+ * - `[a-z][a-z0-9+.-]*` the scheme: a letter, then letters, digits, "+", "." or "-"
+ * - `://` those three characters
+ * - `(?:[^/?#]*@)?` optionally, any run of characters other than "/", "?" and
+ *   "#" that ends in "@": the userinfo
  */
 const HOST_START = String.raw`^[a-z][a-z0-9+.-]*://(?:[^/?#]*@)?`;
 
 /**
  * After the host: an optional port, then the path, query, fragment or the end.
+ *
+ * Piece by piece:
+ * - `(?::\d*)?` optionally, ":" and any number of digits: the port
+ * - `(?:[/?#]|$)` then "/", "?" or "#", or the end of the URL
  */
 const HOST_END = String.raw`(?::\d*)?(?:[/?#]|$)`;
 
+/**
+ * One part of an IPv4 address: `\d{1,3}` is one to three digits.
+ */
 const OCTET = String.raw`\d{1,3}`;
+
+/**
+ * Anything shaped like an IPv4 address, such as "1.2.3.4": `(?:OCTET\.){3}` is
+ * a part followed by a literal dot, three times, and then one more part. It
+ * does not check that each part is 255 or less.
+ */
 const ANY_IPV4 = String.raw`(?:${OCTET}\.){3}${OCTET}`;
 
 /**
@@ -66,9 +86,26 @@ const ANY_IPV4 = String.raw`(?:${OCTET}\.){3}${OCTET}`;
  * counts such as \d{1,3} are costly, so this pattern uses \d+ and shares the
  * last two octets between the ranges. Measured with RE2 it needs about 70%
  * of the limit, which leaves headroom. Measure again before adding a range.
+ *
+ * Piece by piece:
+ * - `10\.\d+` "10." and one or more digits: 10.x
+ * - `172\.(?:1[6-9]|2\d|3[01])` "172." and 16 to 19, 20 to 29, or 30 to 31
+ * - `192\.168` exactly that
+ * - `\.\d+\.\d+` whichever of those matched, then two more dotted numbers
  */
 const PRIVATE_IPV4 = String.raw`(?:10\.\d+|172\.(?:1[6-9]|2\d|3[01])|192\.168)\.\d+\.\d+`;
 
+/**
+ * A whole string that is exactly four numbers from 0 to 255 separated by dots,
+ * with no leading zeros.
+ *
+ * Piece by piece:
+ * - `^` and `$` the start and end of the string, so nothing else may be there
+ * - each number is one of: `25[0-5]` 250 to 255, `2[0-4]\d` 200 to 249,
+ *   `1\d\d` 100 to 199, `[1-9]\d` 10 to 99, `\d` 0 to 9
+ * - `(?:number\.){3}` a number and a literal dot, three times, then one more
+ *   number
+ */
 const STRICT_IPV4 = /^(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]\d|\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]\d|\d)$/;
 
 /**
@@ -106,6 +143,7 @@ function rule(id, priority, type, regexFilter) {
 export function blockRules() {
     return [
         rule(RULE_ID.BLOCK_IPV4, PRIORITY.BLOCK, ACTION.BLOCK, HOST_START + ANY_IPV4 + HOST_END),
+        // `\[` is a literal "[", which is how every IPv6 host starts.
         rule(RULE_ID.BLOCK_IPV6, PRIORITY.BLOCK, ACTION.BLOCK, HOST_START + String.raw`\[`),
     ];
 }
@@ -132,12 +170,20 @@ export function userAllowRule(id, ip) {
         throw new TypeError(`not a valid IPv4 address: ${ip}`);
     }
 
+    // Each "." becomes `\.` so that it matches a real dot and not any character.
     return rule(id, PRIORITY.USER, ACTION.ALLOW, HOST_START + ip.replaceAll(".", String.raw`\.`) + HOST_END);
 }
 
 /**
  * One dotted-quad address written the way a pattern writes it ("8\.8\.8\.8"),
  * not part of a longer run of digits or dots.
+ *
+ * Piece by piece:
+ * - `(?<![\d.])` not straight after a digit or a dot
+ * - `(?:\d{1,3}\\\.){3}` one to three digits, a backslash and a dot, three times
+ * - `\d{1,3}` the last part: one to three digits
+ * - `(?![\d\\])` not followed by a digit or a backslash
+ * - the `g` flag finds every address in the text, not only the first
  */
 const ESCAPED_IPV4 = /(?<![\d.])(?:\d{1,3}\\\.){3}\d{1,3}(?![\d\\])/g;
 

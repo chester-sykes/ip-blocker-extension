@@ -33,5 +33,12 @@ it("loads the service worker as a module", () => {
 
 it("has a changelog entry for the version in the manifest", () => {
     const changelog = readFileSync(new URL("../CHANGELOG.md", import.meta.url), "utf8");
-    assert.match(changelog, new RegExp(String.raw`^## \[${manifest.version.replaceAll(".", String.raw`\.`)}\]`, "m"));
+
+    // A line that starts "## [1.1.0]", for whatever the version is. The dots
+    // in the version are escaped so they only match dots, `\[` and `\]` are
+    // literal square brackets, and the `m` flag lets `^` match at any line.
+    const version = manifest.version.replaceAll(".", String.raw`\.`);
+    const heading = new RegExp(String.raw`^## \[${version}\]`, "m");
+
+    assert.match(changelog, heading);
 });

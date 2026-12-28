@@ -161,6 +161,7 @@ test("privateAllowRule() - it keeps addresses just outside those ranges blocked"
 });
 
 test("privateAllowRule() - it does not match a hostname that merely starts like a private address", () => {
+    // The rule's own pattern, compiled without regard to case as Chrome does.
     const pattern = new RegExp(privateAllowRule().condition.regexFilter, "i");
     assert.equal(pattern.test("http://10.0.0.1/"), true);
     assert.equal(pattern.test("http://10.0.0.1.example.com/"), false);
@@ -216,6 +217,7 @@ test("userAllowRule() - it allows other ways of writing the listed address, and 
 });
 
 test("userAllowRule() - it treats the dots as literal dots", () => {
+    // The rule's own pattern, compiled without regard to case as Chrome does.
     const pattern = new RegExp(withUser.at(-1).condition.regexFilter, "i");
     assert.equal(pattern.test("http://10.0.0.1/"), true);
     assert.equal(pattern.test("http://10a0b0c1/"), false);
@@ -336,13 +338,22 @@ test("ipFromUserRule() - it recovers the IP from a version 1.0.0 rule", () => {
 
 test("ipFromUserRule() - it recovers the IP from a rule whose pattern was built differently", () => {
     const stored = (regexFilter) => withPattern(userAllowRule(40, "8.8.8.8"), regexFilter);
-    assert.equal(ipFromUserRule(stored(String.raw`^https?://8\.8\.8\.8(?:[:/]|$)`)), "8.8.8.8");
-    assert.equal(ipFromUserRule(stored(String.raw`^[a-z]+://(?:[^/]*@)?203\.0\.113\.5(?::\d+)?/`)), "203.0.113.5");
+
+    // "http://" or "https://", then 8.8.8.8, then ":", "/" or the end.
+    const shorter = String.raw`^https?://8\.8\.8\.8(?:[:/]|$)`;
+    assert.equal(ipFromUserRule(stored(shorter)), "8.8.8.8");
+
+    // Any scheme, optional userinfo ending in "@", then 203.0.113.5, an
+    // optional port and a "/".
+    const withPort = String.raw`^[a-z]+://(?:[^/]*@)?203\.0\.113\.5(?::\d+)?/`;
+    assert.equal(ipFromUserRule(stored(withPort)), "203.0.113.5");
 });
 
 test("ipFromUserRule() - it returns null when a stored pattern does not hold exactly one address", () => {
     const stored = (regexFilter) => withPattern(userAllowRule(40, "8.8.8.8"), regexFilter);
 
+    // Each pattern is "http://" or "https://" and then what its name says,
+    // with every dot escaped as `\.` unless the name says otherwise.
     const cases = {
         "no address": "^https?://example\\.com/",
         "two addresses": String.raw`^https?://(?:8\.8\.8\.8|9\.9\.9\.9)/`,
@@ -427,6 +438,8 @@ test("blockRules(), privateAllowRule() & userAllowRule() - they build rules with
  * no test here can measure Chrome's limit on the size of a compiled pattern.
  */
 test("blockRules(), privateAllowRule() & userAllowRule() - they build exactly the pattern text that earlier versions saved", () => {
+    // The same pieces that HOST_START, HOST_END, ANY_IPV4 and PRIVATE_IPV4 in
+    // extension/lib/rules.js explain, written out again by hand.
     const start = String.raw`^[a-z][a-z0-9+.-]*://(?:[^/?#]*@)?`;
     const end = String.raw`(?::\d*)?(?:[/?#]|$)`;
     const [ipv4, ipv6] = blockRules();
@@ -444,9 +457,13 @@ test("blockRules(), privateAllowRule() & userAllowRule() - they build exactly th
 test("blockRules(), privateAllowRule() & userAllowRule() - they only use syntax that Chrome's regex engine supports", () => {
     const all = [...blockRules(), privateAllowRule(), userAllowRule(FIRST_USER_RULE_ID, "10.0.0.1")];
 
+    // Syntax Chrome's engine lacks: `\(\?[=!<]` is "(?=", "(?!" or "(?<", the
+    // start of a lookahead, lookbehind or named group, and `\\[1-9]` is a
+    // backslash and a digit, a backreference.
+    const unsupported = /\(\?[=!<]|\\[1-9]/;
+
     for (const { condition } of all) {
-        // No lookahead, lookbehind, named groups or backreferences.
-        assert.doesNotMatch(condition.regexFilter, /\(\?[=!<]|\\[1-9]/);
+        assert.doesNotMatch(condition.regexFilter, unsupported);
     }
 });
 
@@ -489,6 +506,7 @@ test("isPrivateEnabled() - it treats an incomplete version 1.0.0 set as off", ()
 });
 
 test("isPrivateEnabled() - it recognises the private rule even if its pattern was built differently", () => {
+    // "http://" or "https://", then "10." or "192.168.".
     const older = withPattern(privateAllowRule(), String.raw`^https?://(?:10|192\.168)\.`);
     assert.equal(isPrivateEnabled([...blockRules(), older]), true);
     assert.deepEqual(privateRuleIds([...blockRules(), older]), [3]);
@@ -605,11 +623,13 @@ test("planSync() - it repairs a rule that has the right id but the wrong content
 });
 
 test("planSync() - it upgrades rules saved with an earlier pattern and keeps the user's settings", () => {
+    // Any scheme, then 10.x or 192.168, two more dotted numbers and a "/".
     const earlierPrivate = withPattern(
         privateAllowRule(),
         String.raw`^[a-z]+://(?:10\.\d{1,3}|192\.168)\.\d{1,3}\.\d{1,3}/`,
     );
 
+    // "http://" or "https://", then 8.8.8.8, then ":", "/" or the end.
     const earlierUser = withPattern(userAllowRule(31, "8.8.8.8"), String.raw`^https?://8\.8\.8\.8(?:[:/]|$)`);
     const after = afterSync([...blockRules(), earlierPrivate, earlierUser]);
 
