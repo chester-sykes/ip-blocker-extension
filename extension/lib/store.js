@@ -104,8 +104,7 @@ function change(task) {
 function userEntries(rules) {
     return rules
         .flatMap((rule) => {
-            const ip = ipFrom
-            UserRule(rule);
+            const ip = ipFromUserRule(rule);
             return ip === null ? [] : [{ id: rule.id, ip }];
         })
         .sort((a, b) => a.id - b.id);
