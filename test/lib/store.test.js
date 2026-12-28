@@ -142,6 +142,7 @@ test("listAllowedIps() - it lists addresses in rule id order", async () => {
     await removeAllowedIp(dnr, first.id);
     const reused = await addAllowedIp(dnr, "7.7.7.7");
     assert.equal(reused.id, first.id);
+
     assert.deepEqual(await listAllowedIps(dnr), [
         { id: first.id, ip: "7.7.7.7" },
         { id: second.id, ip: "9.9.9.9" },
@@ -173,10 +174,12 @@ test("addAllowedIp() - it rejects a duplicate", async () => {
 
 test("addAllowedIp() - it keeps both addresses when two are added at the same moment", async () => {
     const results = await Promise.all([addAllowedIp(dnr, "8.8.8.8"), addAllowedIp(dnr, "9.9.9.9")]);
+
     assert.deepEqual(results, [
         { ok: true, id: FIRST_USER_RULE_ID },
         { ok: true, id: FIRST_USER_RULE_ID + 1 },
     ]);
+
     assert.deepEqual(stored(), [
         ...blockRules(),
         userAllowRule(FIRST_USER_RULE_ID, "8.8.8.8"),
@@ -186,10 +189,12 @@ test("addAllowedIp() - it keeps both addresses when two are added at the same mo
 
 test("addAllowedIp() - it does not add the same address twice when submitted twice at the same moment", async () => {
     const results = await Promise.all([addAllowedIp(dnr, "8.8.8.8"), addAllowedIp(dnr, "8.8.8.8")]);
+
     assert.deepEqual(results, [
         { ok: true, id: FIRST_USER_RULE_ID },
         { ok: false, error: ERROR.DUPLICATE },
     ]);
+
     assert.deepEqual(stored(), [...blockRules(), userAllowRule(FIRST_USER_RULE_ID, "8.8.8.8")]);
 });
 
@@ -261,9 +266,11 @@ test("removeAllowedIp() - it removes the current address after it has been edite
 test("removeAllowedIp() - it never removes a rule that is not on the allow list", async () => {
     await setPrivateAllowed(dnr, true);
     const before = stored();
+
     for (const rule of before) {
         assert.deepEqual(await removeAllowedIp(dnr, rule.id), { ok: true });
     }
+
     assert.deepEqual(stored(), before);
 });
 

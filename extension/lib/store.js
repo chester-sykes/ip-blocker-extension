@@ -51,6 +51,7 @@ let queue = Promise.resolve();
 function serial(task) {
     const run = queue.then(task);
     queue = run.catch(() => {});
+
     return run;
 }
 
@@ -96,6 +97,7 @@ function userEntries(rules) {
 export function syncRules(dnr) {
     return serial(async () => {
         const plan = planSync(await dnr.getDynamicRules());
+
         if (plan !== null) {
             await dnr.updateDynamicRules(plan);
         }
@@ -129,6 +131,7 @@ export async function ensureBlocking(dnr) {
     } catch (error) {
         console.error("IP Blocker: could not install the blocking rules", error);
     }
+
     return isBlockingActive(dnr);
 }
 
@@ -152,12 +155,14 @@ export function addAllowedIp(dnr, ip) {
         }
 
         const rules = await dnr.getDynamicRules();
+
         if (userEntries(rules).some((entry) => entry.ip === ip)) {
             return { ok: false, error: ERROR.DUPLICATE };
         }
 
         const id = nextUserRuleId(rules.map((rule) => rule.id));
         await dnr.updateDynamicRules({ addRules: [userAllowRule(id, ip)] });
+
         return { ok: true, id };
     });
 }
@@ -177,9 +182,11 @@ export function updateAllowedIp(dnr, id, ip) {
         }
 
         const entries = userEntries(await dnr.getDynamicRules());
+
         if (!entries.some((entry) => entry.id === id)) {
             return { ok: false, error: ERROR.MISSING };
         }
+
         if (entries.some((entry) => entry.ip === ip && entry.id !== id)) {
             return { ok: false, error: ERROR.DUPLICATE };
         }
@@ -197,6 +204,7 @@ export function updateAllowedIp(dnr, id, ip) {
 export function removeAllowedIp(dnr, id) {
     return change(async () => {
         const entries = userEntries(await dnr.getDynamicRules());
+
         // Only ever remove the user's own allow rules, never a block rule.
         if (!entries.some((entry) => entry.id === id)) {
             return { ok: true };
@@ -226,10 +234,12 @@ export function setPrivateAllowed(dnr, enabled) {
         // by version 1.0.0, so that "off" always means off.
         const rules = await dnr.getDynamicRules();
         const rule = privateAllowRule();
+
         await dnr.updateDynamicRules({
             removeRuleIds: [...new Set([rule.id, ...privateRuleIds(rules)])],
             addRules: enabled ? [rule] : [],
         });
+
         return { ok: true };
     });
 }

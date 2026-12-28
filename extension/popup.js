@@ -34,6 +34,7 @@ function button(label, ...classes) {
     element.type = "button";
     element.textContent = label;
     element.classList.add("btn", ...classes);
+
     return element;
 }
 
@@ -49,9 +50,11 @@ function allowedIpRow({ id, ip }) {
 
     const rowError = document.createElement("p");
     rowError.setAttribute("role", "alert");
+
     const showRowError = (error) => {
         rowError.textContent = ERROR_TEXT[error];
     };
+
     input.addEventListener("input", () => {
         rowError.textContent = "";
     });
@@ -64,6 +67,7 @@ function allowedIpRow({ id, ip }) {
     // is stored now, whatever the address has been edited to.
     deleteBtn.addEventListener("click", async () => {
         const result = await removeAllowedIp(dnr, id);
+
         if (result.ok) {
             await renderAllowedIps();
         } else {
@@ -80,6 +84,7 @@ function allowedIpRow({ id, ip }) {
 
     saveBtn.addEventListener("click", async () => {
         const result = await updateAllowedIp(dnr, id, input.value.trim());
+
         if (result.ok || result.error === ERROR.MISSING) {
             await renderAllowedIps();
         } else {
@@ -89,6 +94,7 @@ function allowedIpRow({ id, ip }) {
 
     row.append(input, deleteBtn, editBtn, saveBtn);
     li.append(row, rowError);
+
     return li;
 }
 
@@ -116,6 +122,7 @@ async function renderPrivateCheckbox() {
 newIpForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const result = await addAllowedIp(dnr, newIpInput.value.trim());
+
     if (result.ok) {
         newIpInput.value = "";
         await renderAllowedIps();
@@ -131,9 +138,11 @@ newIpInput.addEventListener("input", () => {
 privateIpCheckbox.addEventListener("change", async () => {
     errorMessage.textContent = "";
     const result = await setPrivateAllowed(dnr, privateIpCheckbox.checked);
+
     if (!result.ok) {
         errorMessage.textContent = ERROR_TEXT[result.error];
     }
+
     // Always show what is really stored, even if the change failed.
     await renderPrivateCheckbox();
 });
@@ -147,6 +156,7 @@ async function start() {
     statusMessage.textContent = active
         ? ""
         : "IP Blocker could not set up its blocking rules, so IP addresses may not be blocked. Try reloading the extension.";
+
     statusMessage.classList.toggle("hidden", active);
 
     await Promise.all([showBlockingStatus(chrome.action, active), renderAllowedIps(), renderPrivateCheckbox()]);

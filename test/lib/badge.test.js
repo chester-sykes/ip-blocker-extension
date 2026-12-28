@@ -11,15 +11,19 @@ import { showBlockingStatus } from "../../extension/lib/badge.js";
 function createFakeAction({ failing = [] } = {}) {
     const state = { text: "", title: "IP Blocker", color: null };
     const order = [];
+
     const set = (key) => async (details) => {
         const delay = { color: 10, text: 5, title: 0 }[key];
         await new Promise((resolve) => setTimeout(resolve, delay));
+
         if (failing.includes(key)) {
             throw new Error("simulated chrome.action failure");
         }
+
         state[key] = details[key];
         order.push(key);
     };
+
     return {
         state,
         order,

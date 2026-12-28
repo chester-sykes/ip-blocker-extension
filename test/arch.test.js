@@ -23,6 +23,7 @@ function textFilesUnder(folder = "") {
             const skipped = entry.name === "node_modules" || (entry.name.startsWith(".") && entry.name !== ".github");
             return skipped ? [] : textFilesUnder(`${folder}${entry.name}/`);
         }
+
         return TEXT_FILE.test(entry.name) ? [folder + entry.name] : [];
     });
 }
@@ -51,6 +52,7 @@ const libFor = (testFile) => testFile.replace(/^test\/(.+)\.test\.js$/, "extensi
 // including variants such as test.skip(...).
 const testTitles = (source) =>
     [...source.matchAll(/^\s*test(?:\.\w+)?\(\s*(["'`])((?:\\.|(?!\1)[^\\])*)\1/gm)].map((match) => match[2]);
+
 const functionsNamedIn = (title) => [...title.split(" - ")[0].matchAll(/([A-Za-z_$][\w$]*)\(\)/g)].map((m) => m[1]);
 
 // The constants that own the fixed values, and the file each one lives in.
@@ -64,6 +66,7 @@ it("uses no em dashes in any file", () => {
 
 it("keeps lib/ free of browser globals, so it can be tested without a browser", () => {
     assert.notEqual(libFiles.length, 0);
+
     for (const path of libFiles) {
         assert.doesNotMatch(withoutComments(read(path)), /\b(?:chrome|document|window|navigator)\b/, path);
     }
@@ -71,6 +74,7 @@ it("keeps lib/ free of browser globals, so it can be tested without a browser", 
 
 it("never builds HTML from strings or evaluates code", () => {
     assert.notEqual(shippedFiles.length, 0);
+
     for (const path of shippedFiles) {
         assert.doesNotMatch(
             withoutComments(read(path)),
@@ -82,30 +86,36 @@ it("never builds HTML from strings or evaluates code", () => {
 
 it("spells each fixed value once, in the constant that owns it", () => {
     const fixedValue = /["'`](?:block|allow|allowAllRequests|main_frame|invalid|duplicate|missing|failed)["'`]/;
+
     const strays = shippedFiles.flatMap((path) => {
         let source = withoutComments(read(path));
+
         for (const name of OWNERS[path] ?? []) {
             const definition = new RegExp(String.raw`^export const ${name} = Object\.freeze\(\{[^}]*\}\);`, "gm");
             assert.equal((source.match(definition) ?? []).length, 1, `${path} should define ${name} exactly once`);
             source = source.replace(definition, "");
         }
+
         return source
             .split("\n")
             .filter((line) => fixedValue.test(line))
             .map((line) => `${path}: ${line.trim()}`);
     });
+
     assert.deepEqual(strays, []);
 });
 
 it("puts braces around the body of every if, else, for and while", () => {
     const scripts = everyFile.filter((path) => path.endsWith(".js"));
     const unbraced = /^\s*(?:\} )?(?:(?:else )?if \(|for \(|while \(|else\b).*[;)]$/;
+
     const found = scripts.flatMap((path) =>
         withoutComments(read(path))
             .split("\n")
             .filter((line) => unbraced.test(line))
             .map((line) => `${path}: ${line.trim()}`),
     );
+
     assert.notEqual(scripts.length, 0);
     assert.deepEqual(found, []);
 });
@@ -121,11 +131,13 @@ it("uses no describe or suite blocks in tests", () => {
 
 it("names each test() after the function under test: functionName() - it ...", () => {
     const pattern = /^[A-Za-z_$][\w$]*\(\)(?:(?:, | & )[A-Za-z_$][\w$]*\(\))* - (?:it|they) \S/;
+
     const badlyNamed = testFiles.flatMap((path) =>
         testTitles(read(path))
             .filter((title) => !pattern.test(title))
             .map((title) => `${path}: ${title}`),
     );
+
     assert.deepEqual(badlyNamed, []);
 });
 
@@ -140,6 +152,7 @@ it("tests every exported function of a lib file in the test file named after it"
             [],
             `${testFile} names functions that ${libFor(testFile)} does not export`,
         );
+
         assert.deepEqual(
             exported.filter((name) => !named.has(name)),
             [],

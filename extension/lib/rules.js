@@ -117,6 +117,7 @@ export function userAllowRule(id, ip) {
     if (!isValidIpv4(ip)) {
         throw new TypeError(`not a valid IPv4 address: ${ip}`);
     }
+
     return rule(id, PRIORITY.USER, ACTION.ALLOW, HOST_START + ip.replaceAll(".", String.raw`\.`) + HOST_END);
 }
 
@@ -137,16 +138,20 @@ export function ipFromUserRule(candidate) {
     if (!candidate || candidate.priority !== PRIORITY.USER || candidate.id < FIRST_USER_RULE_ID) {
         return null;
     }
+
     const { regexFilter, urlFilter } = candidate.condition ?? {};
     let ip = null;
+
     if (typeof regexFilter === "string") {
         const found = regexFilter.match(ESCAPED_IPV4) ?? [];
+
         if (found.length === 1) {
             ip = found[0].replaceAll(String.raw`\.`, ".");
         }
     } else if (typeof urlFilter === "string") {
         ip = urlFilter;
     }
+
     return isValidIpv4(ip) ? ip : null;
 }
 
@@ -159,9 +164,11 @@ export function ipFromUserRule(candidate) {
 export function nextUserRuleId(existingIds) {
     const taken = new Set(existingIds);
     let id = FIRST_USER_RULE_ID;
+
     while (taken.has(id)) {
         id++;
     }
+
     return id;
 }
 
@@ -230,6 +237,7 @@ function isLegacyPrivateRule(r) {
 export function isBlockingInstalled(rules) {
     const wanted = blockRules();
     const ids = new Set(wanted.map((r) => r.id));
+
     return fingerprint(rules.filter((r) => ids.has(r.id))) === fingerprint(wanted);
 }
 
@@ -273,16 +281,20 @@ export function planSync(existingRules) {
 
     const seen = new Set();
     const userRules = [];
+
     for (const existing of existingRules) {
         const ip = ipFromUserRule(existing);
+
         if (ip === null || seen.has(ip)) {
             continue;
         }
+
         seen.add(ip);
         userRules.push(userAllowRule(existing.id, ip));
     }
 
     const desired = [...blockRules(), ...(privateEnabled ? [privateAllowRule()] : []), ...userRules];
+
     if (fingerprint(desired) === fingerprint(existingRules)) {
         return null;
     }

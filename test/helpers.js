@@ -10,15 +10,19 @@ export const byId = (rules) => [...rules].sort((a, b) => a.id - b.id);
 // removals first, then additions, and a bad or repeated id fails the lot.
 export function applyUpdate(rules, { removeRuleIds = [], addRules = [] } = {}) {
     const next = rules.filter((rule) => !removeRuleIds.includes(rule.id));
+
     for (const rule of addRules) {
         if (!Number.isInteger(rule.id) || rule.id < 1) {
             throw new Error(`invalid rule id ${rule.id}`);
         }
+
         if (next.some((existing) => existing.id === rule.id)) {
             throw new Error(`duplicate rule id ${rule.id}`);
         }
+
         next.push(structuredClone(rule));
     }
+
     return next;
 }
 
@@ -35,19 +39,23 @@ export function createFakeDnr(initialRules = []) {
 
         async getDynamicRules() {
             await tick();
+
             if (this.failNextRead) {
                 this.failNextRead = false;
                 throw new Error("simulated getDynamicRules failure");
             }
+
             return structuredClone(rules);
         },
 
         async updateDynamicRules(update) {
             await tick();
+
             if (this.failNextUpdate) {
                 this.failNextUpdate = false;
                 throw new Error("simulated updateDynamicRules failure");
             }
+
             rules = applyUpdate(rules, update);
             this.updateCount++;
         },
@@ -68,19 +76,24 @@ export function createFakeDnr(initialRules = []) {
 export function decide(rules, rawUrl, resourceType = RESOURCE_TYPE.MAIN_FRAME) {
     const url = new URL(rawUrl).href;
     let winner = null;
+
     for (const rule of rules) {
         const { regexFilter, resourceTypes } = rule.condition;
+
         if (typeof regexFilter !== "string") {
             throw new Error(`rule ${rule.id} has no regexFilter`);
         }
+
         if (resourceTypes && !resourceTypes.includes(resourceType)) {
             continue;
         }
+
         if (!new RegExp(regexFilter, "i").test(url)) {
             continue;
         }
 
         const isAllow = rule.action.type !== ACTION.BLOCK;
+
         if (
             winner === null ||
             rule.priority > winner.priority ||
@@ -89,6 +102,7 @@ export function decide(rules, rawUrl, resourceType = RESOURCE_TYPE.MAIN_FRAME) {
             winner = { priority: rule.priority, isAllow };
         }
     }
+
     return winner === null || winner.isAllow ? ACTION.ALLOW : ACTION.BLOCK;
 }
 
@@ -103,7 +117,9 @@ export function legacyRules({ privateEnabled = false, allowedIps = [], userRules
         "*://192.168.*.*",
         ...Array.from({ length: 16 }, (_, i) => `*://172.${16 + i}.*.*`),
     ];
+
     const rules = [];
+
     if (privateEnabled) {
         privatePatterns.forEach((urlFilter, index) => {
             rules.push({
@@ -114,6 +130,7 @@ export function legacyRules({ privateEnabled = false, allowedIps = [], userRules
             });
         });
     }
+
     for (let digit = 0; digit <= 9; digit++) {
         rules.push({
             id: digit + 19,
@@ -122,7 +139,9 @@ export function legacyRules({ privateEnabled = false, allowedIps = [], userRules
             condition: { urlFilter: `*://${digit}*.*.*.*`, resourceTypes: ["main_frame"] },
         });
     }
+
     const users = [...allowedIps.map((ip, index) => ({ id: index + 29, ip })), ...userRules];
+
     users.forEach(({ id, ip }) => {
         rules.push({
             id,
@@ -131,5 +150,6 @@ export function legacyRules({ privateEnabled = false, allowedIps = [], userRules
             condition: { urlFilter: ip, resourceTypes: ["main_frame"] },
         });
     });
+
     return rules;
 }

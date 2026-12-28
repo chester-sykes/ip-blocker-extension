@@ -25,6 +25,7 @@ const assertBlocked = (rules, urls) => {
         assert.equal(decide(rules, url), ACTION.BLOCK, `expected BLOCK for ${url}`);
     }
 };
+
 const assertAllowed = (rules, urls) => {
     for (const url of urls) {
         assert.equal(decide(rules, url), ACTION.ALLOW, `expected ALLOW for ${url}`);
@@ -222,6 +223,7 @@ test("userAllowRule() - it refuses to build a rule from anything but a valid add
         "an empty string": "",
         "nothing": undefined,
     };
+
     for (const [name, bad] of Object.entries(cases)) {
         assert.throws(() => userAllowRule(FIRST_USER_RULE_ID, bad), TypeError, name);
     }
@@ -241,6 +243,7 @@ test("isValidIpv4() - it accepts dotted-quad addresses", () => {
         "a private address": "192.168.1.1",
         "the highest address": "255.255.255.255",
     };
+
     for (const [name, ip] of Object.entries(cases)) {
         assert.equal(isValidIpv4(ip), true, name);
     }
@@ -249,9 +252,11 @@ test("isValidIpv4() - it accepts dotted-quad addresses", () => {
 test("isValidIpv4() - it accepts 0 to 255 in every position and nothing above", () => {
     for (let position = 0; position < 4; position++) {
         const withOctet = (value) => [1, 2, 3, 4].map((n, i) => (i === position ? value : n)).join(".");
+
         for (let value = 0; value <= 255; value++) {
             assert.equal(isValidIpv4(withOctet(value)), true, withOctet(value));
         }
+
         for (const value of [256, 260, 300, 999, 1000]) {
             assert.equal(isValidIpv4(withOctet(value)), false, withOctet(value));
         }
@@ -287,6 +292,7 @@ test("isValidIpv4() - it rejects everything else", () => {
         "an object": {},
         "an array holding an address": ["1.2.3.4"],
     };
+
     for (const [name, ip] of Object.entries(cases)) {
         assert.equal(isValidIpv4(ip), false, name);
     }
@@ -299,6 +305,7 @@ test("isValidIpv4() - it rejects leading zeros, which Chrome would read as a dif
         "a last part": "1.2.3.04",
         "a doubled zero": "00.0.0.0",
     };
+
     for (const [name, ip] of Object.entries(cases)) {
         assert.equal(isValidIpv4(ip), false, name);
     }
@@ -310,6 +317,7 @@ test("ipFromUserRule() - it recovers the IP from a rule built by userAllowRule",
         "a public address": "8.8.8.8",
         "the highest address": "255.255.255.255",
     };
+
     for (const [name, ip] of Object.entries(cases)) {
         assert.equal(ipFromUserRule(userAllowRule(40, ip)), ip, name);
     }
@@ -328,6 +336,7 @@ test("ipFromUserRule() - it recovers the IP from a rule whose pattern was built 
 
 test("ipFromUserRule() - it returns null when a stored pattern does not hold exactly one address", () => {
     const stored = (regexFilter) => withPattern(userAllowRule(40, "8.8.8.8"), regexFilter);
+
     const cases = {
         "no address": "^https?://example\\.com/",
         "two addresses": String.raw`^https?://(?:8\.8\.8\.8|9\.9\.9\.9)/`,
@@ -340,6 +349,7 @@ test("ipFromUserRule() - it returns null when a stored pattern does not hold exa
         "dots that are not escaped": "^https?://8.8.8.8/",
         "an empty pattern": "",
     };
+
     for (const [name, filter] of Object.entries(cases)) {
         assert.equal(ipFromUserRule(stored(filter)), null, name);
     }
@@ -387,15 +397,18 @@ test("blockRules(), privateAllowRule() & userAllowRule() - they build exactly th
     const [ipv4, ipv6] = blockRules();
     assert.equal(ipv4.condition.regexFilter, start + String.raw`(?:\d{1,3}\.){3}\d{1,3}` + end);
     assert.equal(ipv6.condition.regexFilter, start + String.raw`\[`);
+
     assert.equal(
         privateAllowRule().condition.regexFilter,
         start + String.raw`(?:10\.\d+|172\.(?:1[6-9]|2\d|3[01])|192\.168)\.\d+\.\d+` + end,
     );
+
     assert.equal(userAllowRule(29, "10.0.0.1").condition.regexFilter, start + String.raw`10\.0\.0\.1` + end);
 });
 
 test("blockRules(), privateAllowRule() & userAllowRule() - they only use syntax that Chrome's regex engine supports", () => {
     const all = [...blockRules(), privateAllowRule(), userAllowRule(FIRST_USER_RULE_ID, "10.0.0.1")];
+
     for (const { condition } of all) {
         // No lookahead, lookbehind, named groups or backreferences.
         assert.doesNotMatch(condition.regexFilter, /\(\?[=!<]|\\[1-9]/);
@@ -426,6 +439,7 @@ test("isPrivateEnabled() - it recognises the current rule and a complete version
 
 test("isPrivateEnabled() - it treats an incomplete version 1.0.0 set as off", () => {
     const complete = legacyRules({ privateEnabled: true });
+
     const cases = {
         "without the 10.x rule": 1,
         "without the 192.168.x rule": 2,
@@ -433,6 +447,7 @@ test("isPrivateEnabled() - it treats an incomplete version 1.0.0 set as off", ()
         "without a middle 172.x rule": 10,
         "without the last 172.x rule": 18,
     };
+
     for (const [name, missingId] of Object.entries(cases)) {
         assert.equal(isPrivateEnabled(complete.filter((rule) => rule.id !== missingId)), false, name);
     }
@@ -463,10 +478,12 @@ test("isPrivateEnabled() - it is not fooled by an unrelated rule with the same p
 test("privateRuleIds() - it finds the current rule and every version 1.0.0 private rule", () => {
     assert.deepEqual(privateRuleIds(blockRules()), []);
     assert.deepEqual(privateRuleIds(withPrivate), [3]);
+
     assert.deepEqual(
         privateRuleIds(legacyRules({ privateEnabled: true, allowedIps: ["8.8.8.8"] })).sort((a, b) => a - b),
         Array.from({ length: 18 }, (_, i) => i + 1),
     );
+
     assert.deepEqual(privateRuleIds(legacyRules({ privateEnabled: false, allowedIps: ["8.8.8.8"] })), []);
 });
 
@@ -489,12 +506,14 @@ test("planSync() - it replaces every stored rule in one update", () => {
 test("planSync() - it upgrades version 1.0.0 rules and keeps the user's settings", () => {
     const before = legacyRules({ privateEnabled: true, allowedIps: ["8.8.8.8", "1.1.1.1"] });
     const after = afterSync(before);
+
     assert.deepEqual(after, [
         ...blockRules(),
         privateAllowRule(),
         userAllowRule(29, "8.8.8.8"),
         userAllowRule(30, "1.1.1.1"),
     ]);
+
     assert.equal(planSync(after), null);
 });
 
@@ -521,17 +540,20 @@ test("planSync() - it keeps the ids of version 1.0.0 entries and drops repeats",
             { id: 52, ip: "8.8.8.8" },
         ],
     });
+
     assert.deepEqual(afterSync(before), [...blockRules(), userAllowRule(31, "8.8.8.8"), userAllowRule(40, "9.9.9.9")]);
 });
 
 test("planSync() - it repairs a rule that has the right id but the wrong contents", () => {
     const [ipv4, ipv6] = blockRules();
+
     const variants = [
         { ...ipv4, action: { type: ACTION.ALLOW } },
         { ...ipv4, priority: 9 },
         { ...ipv4, condition: { ...ipv4.condition, resourceTypes: ["image"] } },
         { ...ipv4, condition: { ...ipv4.condition, regexFilter: "^nothing$" } },
     ];
+
     for (const broken of variants) {
         assert.deepEqual(afterSync([broken, ipv6]), blockRules());
     }
@@ -542,6 +564,7 @@ test("planSync() - it upgrades rules saved with an earlier pattern and keeps the
         privateAllowRule(),
         String.raw`^[a-z]+://(?:10\.\d{1,3}|192\.168)\.\d{1,3}\.\d{1,3}/`,
     );
+
     const earlierUser = withPattern(userAllowRule(31, "8.8.8.8"), String.raw`^https?://8\.8\.8\.8(?:[:/]|$)`);
     const after = afterSync([...blockRules(), earlierPrivate, earlierUser]);
 
