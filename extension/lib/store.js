@@ -255,8 +255,9 @@ export async function isPrivateAllowed(dnr) {
  */
 export function setPrivateAllowed(dnr, enabled) {
     return change(async () => {
-        // Remove every private allow rule that is stored, including any left
-        // by version 1.0.0, so that "off" always means off.
+        // On or off, first clear out any private rule already stored. Version
+        // 1.0.0 stored 18 of them, and one left behind would keep private
+        // addresses allowed while the box shows unticked.
         const rules = await dnr.getDynamicRules();
         const rule = privateAllowRule();
 
