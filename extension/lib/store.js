@@ -44,6 +44,9 @@ export const ERROR = Object.freeze({ INVALID: "invalid", DUPLICATE: "duplicate",
  * Changes are run one at a time. Each one reads the rules and then writes, so
  * two overlapping changes could otherwise pick the same rule id.
  *
+ * This holds the most recent change, so the next one can wait for it. It is
+ * kept outside serial() because it has to last from one call to the next.
+ *
  * @type {Promise<unknown>}
  */
 let queue = Promise.resolve();
