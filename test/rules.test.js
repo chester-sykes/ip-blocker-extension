@@ -18,7 +18,7 @@ import {
     nextUserRuleId,
     planSync,
 } from "../lib/rules.js";
-import { decide, legacyRules } from "./helpers.js";
+import { applyUpdate, byId, decide, legacyRules } from "./helpers.js";
 
 const assertBlocked = (rules, urls) => {
     for (const url of urls) assert.equal(decide(rules, url), ACTION.BLOCK, `expected BLOCK for ${url}`);
@@ -27,12 +27,13 @@ const assertAllowed = (rules, urls) => {
     for (const url of urls) assert.equal(decide(rules, url), ACTION.ALLOW, `expected ALLOW for ${url}`);
 };
 
-const byId = (rules) => [...rules].sort((a, b) => a.id - b.id);
+// The rule as it would be stored if its pattern had been built differently.
+const withPattern = (rule, regexFilter) => ({ ...rule, condition: { ...rule.condition, regexFilter } });
 
 // The rules that would be stored once a sync plan has been applied, in id order.
 const afterSync = (rules) => {
     const plan = planSync(rules);
-    return byId(plan === null ? rules : [...rules.filter((rule) => !plan.removeRuleIds.includes(rule.id)), ...plan.addRules]);
+    return byId(plan === null ? rules : applyUpdate(rules, plan));
 };
 
 // The one place the stored values of the fixed sets are written out by hand.
@@ -269,13 +270,13 @@ test("ipFromUserRule() - it recovers the IP from a version 1.0.0 rule", () => {
 });
 
 test("ipFromUserRule() - it recovers the IP from a rule whose pattern was built differently", () => {
-    const stored = (regexFilter) => ({ ...userAllowRule(40, "8.8.8.8"), condition: { regexFilter, resourceTypes: [RESOURCE_TYPE.MAIN_FRAME] } });
+    const stored = (regexFilter) => withPattern(userAllowRule(40, "8.8.8.8"), regexFilter);
     assert.equal(ipFromUserRule(stored(String.raw`^https?://8\.8\.8\.8(?:[:/]|$)`)), "8.8.8.8");
     assert.equal(ipFromUserRule(stored(String.raw`^[a-z]+://(?:[^/]*@)?203\.0\.113\.5(?::\d+)?/`)), "203.0.113.5");
 });
 
 test("ipFromUserRule() - it returns null when a stored pattern does not hold exactly one address", () => {
-    const stored = (regexFilter) => ({ ...userAllowRule(40, "8.8.8.8"), condition: { regexFilter, resourceTypes: [RESOURCE_TYPE.MAIN_FRAME] } });
+    const stored = (regexFilter) => withPattern(userAllowRule(40, "8.8.8.8"), regexFilter);
     for (const filter of [
         "^https?://example\\.com/",
         String.raw`^https?://(?:8\.8\.8\.8|9\.9\.9\.9)/`,
@@ -293,7 +294,7 @@ test("ipFromUserRule() - it returns null when a stored pattern does not hold exa
 });
 
 test("ipFromUserRule() - it returns null for rules that are not user allow rules", () => {
-    for (const rule of [...blockRules(), privateAllowRule()]) {
+    for (const rule of withPrivate) {
         assert.equal(ipFromUserRule(rule), null);
     }
 });
@@ -352,7 +353,7 @@ test("blockRules(), privateAllowRule() & userAllowRule() - they only use syntax 
 test("isBlockingInstalled() - it is true only when both block rules are present and intact", () => {
     assert.equal(isBlockingInstalled([]), false);
     assert.equal(isBlockingInstalled(blockRules()), true);
-    assert.equal(isBlockingInstalled([...blockRules(), privateAllowRule()]), true);
+    assert.equal(isBlockingInstalled(withPrivate), true);
     assert.equal(isBlockingInstalled(blockRules().slice(0, 1)), false);
     assert.equal(isBlockingInstalled(blockRules().slice(1)), false);
     assert.equal(isBlockingInstalled(legacyRules()), false);
@@ -360,13 +361,13 @@ test("isBlockingInstalled() - it is true only when both block rules are present 
     const [ipv4, ipv6] = blockRules();
     assert.equal(isBlockingInstalled([{ ...ipv4, action: { type: ACTION.ALLOW } }, ipv6]), false);
     assert.equal(isBlockingInstalled([{ ...ipv4, priority: 5 }, ipv6]), false);
-    assert.equal(isBlockingInstalled([ipv4, { ...ipv6, condition: { regexFilter: "x", resourceTypes: [RESOURCE_TYPE.MAIN_FRAME] } }]), false);
+    assert.equal(isBlockingInstalled([ipv4, withPattern(ipv6, "x")]), false);
     assert.equal(isBlockingInstalled([ipv4, { ...ipv6, condition: { ...ipv6.condition, resourceTypes: ["image"] } }]), false);
 });
 
 test("isPrivateEnabled() - it recognises the current rule and a complete version 1.0.0 set", () => {
     assert.equal(isPrivateEnabled(blockRules()), false);
-    assert.equal(isPrivateEnabled([...blockRules(), privateAllowRule()]), true);
+    assert.equal(isPrivateEnabled(withPrivate), true);
     assert.equal(isPrivateEnabled(legacyRules({ privateEnabled: false })), false);
     assert.equal(isPrivateEnabled(legacyRules({ privateEnabled: true })), true);
 });
@@ -379,10 +380,7 @@ test("isPrivateEnabled() - it treats an incomplete version 1.0.0 set as off", ()
 });
 
 test("isPrivateEnabled() - it recognises the private rule even if its pattern was built differently", () => {
-    const older = {
-        ...privateAllowRule(),
-        condition: { regexFilter: String.raw`^https?://(?:10|192\.168)\.`, resourceTypes: [RESOURCE_TYPE.MAIN_FRAME] },
-    };
+    const older = withPattern(privateAllowRule(), String.raw`^https?://(?:10|192\.168)\.`);
     assert.equal(isPrivateEnabled([...blockRules(), older]), true);
     assert.deepEqual(privateRuleIds([...blockRules(), older]), [3]);
     assert.equal(isPrivateEnabled([...blockRules(), { ...older, action: { type: ACTION.BLOCK } }]), false);
@@ -405,7 +403,7 @@ test("isPrivateEnabled() - it is not fooled by an unrelated rule with the same p
 
 test("privateRuleIds() - it finds the current rule and every version 1.0.0 private rule", () => {
     assert.deepEqual(privateRuleIds(blockRules()), []);
-    assert.deepEqual(privateRuleIds([...blockRules(), privateAllowRule()]), [3]);
+    assert.deepEqual(privateRuleIds(withPrivate), [3]);
     assert.deepEqual(
         privateRuleIds(legacyRules({ privateEnabled: true, allowedIps: ["8.8.8.8"] })).sort((a, b) => a - b),
         Array.from({ length: 18 }, (_, i) => i + 1),
@@ -481,17 +479,11 @@ test("planSync() - it repairs a rule that has the right id but the wrong content
 });
 
 test("planSync() - it upgrades rules saved with an earlier pattern and keeps the user's settings", () => {
-    const earlierPrivate = {
-        ...privateAllowRule(),
-        condition: {
-            regexFilter: String.raw`^[a-z]+://(?:10\.\d{1,3}|192\.168)\.\d{1,3}\.\d{1,3}/`,
-            resourceTypes: [RESOURCE_TYPE.MAIN_FRAME],
-        },
-    };
-    const earlierUser = {
-        ...userAllowRule(31, "8.8.8.8"),
-        condition: { regexFilter: String.raw`^https?://8\.8\.8\.8(?:[:/]|$)`, resourceTypes: [RESOURCE_TYPE.MAIN_FRAME] },
-    };
+    const earlierPrivate = withPattern(
+        privateAllowRule(),
+        String.raw`^[a-z]+://(?:10\.\d{1,3}|192\.168)\.\d{1,3}\.\d{1,3}/`,
+    );
+    const earlierUser = withPattern(userAllowRule(31, "8.8.8.8"), String.raw`^https?://8\.8\.8\.8(?:[:/]|$)`);
     const after = afterSync([...blockRules(), earlierPrivate, earlierUser]);
 
     assert.deepEqual(after, [...blockRules(), privateAllowRule(), userAllowRule(31, "8.8.8.8")]);

@@ -3,6 +3,25 @@
 
 import { ACTION, RESOURCE_TYPE } from "../lib/rules.js";
 
+// The given rules in id order.
+export const byId = (rules) => [...rules].sort((a, b) => a.id - b.id);
+
+// The rules that result from an update, applied the way Chrome applies it:
+// removals first, then additions, and a bad or repeated id fails the lot.
+export function applyUpdate(rules, { removeRuleIds = [], addRules = [] } = {}) {
+    const next = rules.filter((rule) => !removeRuleIds.includes(rule.id));
+    for (const rule of addRules) {
+        if (!Number.isInteger(rule.id) || rule.id < 1) {
+            throw new Error(`invalid rule id ${rule.id}`);
+        }
+        if (next.some((existing) => existing.id === rule.id)) {
+            throw new Error(`duplicate rule id ${rule.id}`);
+        }
+        next.push(structuredClone(rule));
+    }
+    return next;
+}
+
 // Mimics the parts of chrome.declarativeNetRequest the extension uses.
 // Calls resolve asynchronously so that races between callers can show up.
 export function createFakeDnr(initialRules = []) {
@@ -23,23 +42,13 @@ export function createFakeDnr(initialRules = []) {
             return structuredClone(rules);
         },
 
-        async updateDynamicRules({ removeRuleIds = [], addRules = [] } = {}) {
+        async updateDynamicRules(update) {
             await tick();
             if (this.failNextUpdate) {
                 this.failNextUpdate = false;
                 throw new Error("simulated updateDynamicRules failure");
             }
-            const next = rules.filter((rule) => !removeRuleIds.includes(rule.id));
-            for (const rule of addRules) {
-                if (!Number.isInteger(rule.id) || rule.id < 1) {
-                    throw new Error(`invalid rule id ${rule.id}`);
-                }
-                if (next.some((existing) => existing.id === rule.id)) {
-                    throw new Error(`duplicate rule id ${rule.id}`);
-                }
-                next.push(structuredClone(rule));
-            }
-            rules = next;
+            rules = applyUpdate(rules, update);
             this.updateCount++;
         },
 

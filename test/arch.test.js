@@ -63,7 +63,7 @@ it("uses no em dashes in any file", () => {
 it("keeps lib/ free of browser globals, so it can be tested without a browser", () => {
     assert.notEqual(libFiles.length, 0);
     for (const path of libFiles) {
-        assert.doesNotMatch(withoutComments(read(path)), /\b(?:chrome|document|window|navigator)\./, path);
+        assert.doesNotMatch(withoutComments(read(path)), /\b(?:chrome|document|window|navigator)\b/, path);
     }
 });
 

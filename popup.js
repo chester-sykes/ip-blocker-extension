@@ -50,9 +50,11 @@ function allowedIpRow({ id, ip }) {
     const rowError = document.createElement("p");
     rowError.setAttribute("role", "alert");
     const showRowError = (error) => {
-        rowError.textContent = ERROR_TEXT[error] ?? "";
+        rowError.textContent = ERROR_TEXT[error];
     };
-    input.addEventListener("input", () => showRowError(null));
+    input.addEventListener("input", () => {
+        rowError.textContent = "";
+    });
 
     const deleteBtn = button("Delete", "deleteBtn");
     const editBtn = button("Edit", "editBtn");
@@ -84,12 +86,7 @@ function allowedIpRow({ id, ip }) {
     return li;
 }
 
-function showStatus(text) {
-    statusMessage.textContent = text;
-    statusMessage.classList.toggle("hidden", text === "");
-}
-
-// The three render functions show what is really stored. If the stored rules
+// The render functions show what is really stored. If the stored rules
 // cannot be read they say so, rather than leaving a stale or empty popup.
 async function renderAllowedIps() {
     try {
@@ -110,24 +107,11 @@ async function renderPrivateCheckbox() {
     }
 }
 
-// Brings the stored rules up to date, then shows whether blocking is working,
-// both in the popup and on the toolbar icon.
-async function renderStatus() {
-    const active = await ensureBlocking(dnr);
-    showStatus(
-        active
-            ? ""
-            : "IP Blocker could not set up its blocking rules, so IP addresses may not be blocked. Try reloading the extension.",
-    );
-    await showBlockingStatus(chrome.action, active);
-}
-
 newIpForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const result = await addAllowedIp(dnr, newIpInput.value.trim());
     if (result.ok) {
         newIpInput.value = "";
-        errorMessage.textContent = "";
         await renderAllowedIps();
     } else {
         errorMessage.textContent = ERROR_TEXT[result.error];
@@ -149,8 +133,15 @@ privateIpCheckbox.addEventListener("change", async () => {
 async function start() {
     // Bring the stored rules up to date before showing them, so the popup
     // never shows or edits rules that are about to be replaced.
-    await renderStatus();
-    await Promise.all([renderAllowedIps(), renderPrivateCheckbox()]);
+    const active = await ensureBlocking(dnr);
+
+    // Show whether blocking is working, in the popup and on the toolbar icon.
+    statusMessage.textContent = active
+        ? ""
+        : "IP Blocker could not set up its blocking rules, so IP addresses may not be blocked. Try reloading the extension.";
+    statusMessage.classList.toggle("hidden", active);
+
+    await Promise.all([showBlockingStatus(chrome.action, active), renderAllowedIps(), renderPrivateCheckbox()]);
 }
 
 start();

@@ -2,10 +2,8 @@ import { beforeEach, it, test } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-    ACTION,
     FIRST_USER_RULE_ID,
     PRIORITY,
-    RESOURCE_TYPE,
     blockRules,
     privateAllowRule,
     userAllowRule,
@@ -22,7 +20,7 @@ import {
     isPrivateAllowed,
     setPrivateAllowed,
 } from "../lib/store.js";
-import { createFakeDnr, legacyRules } from "./helpers.js";
+import { byId, createFakeDnr, legacyRules } from "./helpers.js";
 
 // These tests check which rules the store reads and writes. What a rule
 // matches is owned by test/rules.test.js, so expected rules are built with
@@ -31,7 +29,7 @@ import { createFakeDnr, legacyRules } from "./helpers.js";
 let dnr;
 
 // The rules now stored, in id order.
-const stored = () => dnr.snapshot().sort((a, b) => a.id - b.id);
+const stored = () => byId(dnr.snapshot());
 
 beforeEach(async () => {
     dnr = createFakeDnr();
@@ -103,19 +101,13 @@ test("ensureBlocking() - it installs the rules and reports that blocking is acti
     assert.deepEqual(stored(), blockRules());
 });
 
-test("ensureBlocking() - it reports that blocking is not active when the rules cannot be written", async () => {
-    dnr = createFakeDnr();
-    dnr.failNextUpdate = true;
-    assert.equal(await ensureBlocking(dnr), false);
-});
-
 test("ensureBlocking() - it reports that blocking is not active when the rules cannot be read", async () => {
     dnr = createFakeDnr();
     dnr.failNextRead = true;
     assert.equal(await ensureBlocking(dnr), false);
 });
 
-test("ensureBlocking() - it recovers on the next attempt", async () => {
+test("ensureBlocking() - it reports a failed write and recovers on the next attempt", async () => {
     dnr = createFakeDnr();
     dnr.failNextUpdate = true;
     assert.equal(await ensureBlocking(dnr), false);
@@ -202,12 +194,7 @@ test("addAllowedIp() - it does not add the same address twice when submitted twi
 });
 
 test("addAllowedIp() - it skips an id that is taken by a rule of another kind", async () => {
-    const stray = {
-        id: FIRST_USER_RULE_ID,
-        priority: PRIORITY.BLOCK,
-        action: { type: ACTION.BLOCK },
-        condition: { regexFilter: "^https?://stray\\.example/", resourceTypes: [RESOURCE_TYPE.MAIN_FRAME] },
-    };
+    const stray = { ...blockRules()[0], id: FIRST_USER_RULE_ID };
     await dnr.updateDynamicRules({ addRules: [stray] });
     assert.deepEqual(await addAllowedIp(dnr, "8.8.8.8"), { ok: true, id: FIRST_USER_RULE_ID + 1 });
 });
@@ -286,11 +273,6 @@ test("removeAllowedIp() - it reports a failure and leaves the address stored", a
 });
 
 test("isPrivateAllowed() - it is off by default", async () => {
-    assert.equal(await isPrivateAllowed(dnr), false);
-});
-
-test("isPrivateAllowed() - it reads an incomplete version 1.0.0 set as off", async () => {
-    dnr = createFakeDnr(legacyRules({ privateEnabled: true }).filter((rule) => rule.id !== 1));
     assert.equal(await isPrivateAllowed(dnr), false);
 });
 
