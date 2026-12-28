@@ -9,11 +9,11 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
+
 /**
- * A file name ending in one of the extensions the house rules cover:
- * `\.` a literal dot, one of the listed extensions, then `$` the end.
+ * The kinds of file the house rules cover.
  */
-const TEXT_FILE = /\.(?:js|json|md|html|css|yml|yaml)$/;
+const TEXT_EXTENSIONS = [".js", ".json", ".md", ".html", ".css", ".yml", ".yaml"];
 
 /**
  * Every text file in the repository, as a path relative to its root with
@@ -30,76 +30,70 @@ function textFilesUnder(folder = "") {
             return skipped ? [] : textFilesUnder(`${folder}${entry.name}/`);
         }
 
-        return TEXT_FILE.test(entry.name) ? [folder + entry.name] : [];
+        const isText = TEXT_EXTENSIONS.some((extension) => entry.name.endsWith(extension));
+
+        return isText ? [folder + entry.name] : [];
     });
 }
 
 const read = (path) => readFileSync(join(root, path), "utf8");
 
 /**
- * A line ending: `\n`, with `\r?` allowing the extra character Windows puts
- * before it.
+ * The lines of a file, whichever kind of line ending it uses.
  */
-const LINE_BREAK = /\r?\n/;
+const linesOf = (source) => source.replaceAll("\r\n", "\n").split("\n");
 
 /**
- * A line that is nothing but a comment: `^\s*` is the start of the line and
- * any indentation, then "//", or the opening or a middle line of a block
- * comment (a slash and a star, or a star alone).
+ * True for a line that is nothing but a comment: after any indentation it
+ * starts with "//", or it is the opening or a middle line of a block comment.
  */
-const COMMENT_LINE = /^\s*(?:\/\/|\/\*|\*)/;
+const isCommentLine = (line) => ["//", "/*", "*"].some((marker) => line.trimStart().startsWith(marker));
 
 /**
- * A comment after some code: `\s\/\/\s` is a space, "//" and a space, and
- * `.*$` is everything up to the end of the line. The spaces stop the "//" in
- * a URL from counting.
+ * The line without a comment at its end. The comment must be written
+ * " // " with a space on each side, so the "//" in a URL does not count.
  */
-const TRAILING_COMMENT = /\s\/\/\s.*$/;
+const withoutTrailingComment = (line) => {
+    const at = line.indexOf(" // ");
+
+    return at === -1 ? line : line.slice(0, at);
+};
 
 /**
  * Drops comment lines and trailing comments. It works line by line, so that
  * a "/*" inside a string cannot hide the code that follows it.
  */
 const withoutComments = (source) =>
-    source
-        .split(LINE_BREAK)
-        .filter((line) => !COMMENT_LINE.test(line))
-        .map((line) => line.replace(TRAILING_COMMENT, ""))
+    linesOf(source)
+        .filter((line) => !isCommentLine(line))
+        .map(withoutTrailingComment)
         .join("\n");
 
 const everyFile = textFilesUnder();
 
-/**
- * Any script under extension/, however deep: "extension/", `.+` at least one
- * character, then ".js" at the end.
- */
-const SHIPPED_FILE = /^extension\/.+\.js$/;
-
-/**
- * A script directly inside extension/lib/: `[^/]+` is a name with no "/" in
- * it, so files in a deeper folder do not count.
- */
-const LIB_FILE = /^extension\/lib\/[^/]+\.js$/;
-
-/**
- * A test file: anything under test/ whose name ends in ".test.js". The
- * brackets capture what sits between "test/" and ".test.js", such as
- * "lib/rules".
- */
-const TEST_FILE = /^test\/(.+)\.test\.js$/;
+const LIB_FOLDER = "extension/lib/";
+const TEST_FOLDER = "test/";
+const TEST_SUFFIX = ".test.js";
 
 /**
  * Everything Chrome is given lives in extension/, and nothing else does.
  */
-const shippedFiles = everyFile.filter((path) => SHIPPED_FILE.test(path));
-const libFiles = shippedFiles.filter((path) => LIB_FILE.test(path));
-const testFiles = everyFile.filter((path) => TEST_FILE.test(path));
+const shippedFiles = everyFile.filter((path) => path.startsWith("extension/") && path.endsWith(".js"));
+
+/**
+ * The scripts directly inside extension/lib/, not in a folder below it.
+ */
+const libFiles = shippedFiles.filter(
+    (path) => path.startsWith(LIB_FOLDER) && !path.slice(LIB_FOLDER.length).includes("/"),
+);
+
+const testFiles = everyFile.filter((path) => path.startsWith(TEST_FOLDER) && path.endsWith(TEST_SUFFIX));
 
 /**
  * test/ mirrors extension/: test/lib/rules.test.js is the test for
- * extension/lib/rules.js. "$1" is the part TEST_FILE captured.
+ * extension/lib/rules.js. The middle of the path ("lib/rules") is kept.
  */
-const libFor = (testFile) => testFile.replace(TEST_FILE, "extension/$1.js");
+const libFor = (testFile) => `extension/${testFile.slice(TEST_FOLDER.length, -TEST_SUFFIX.length)}.js`;
 
 /**
  * The start of a test(...) call, up to the end of its title.
@@ -202,8 +196,7 @@ it("puts braces around the body of every if, else, for and while", () => {
     const unbraced = /^\s*(?:\} )?(?:(?:else )?if \(|for \(|while \(|else\b).*[;)]$/;
 
     const found = scripts.flatMap((path) =>
-        withoutComments(read(path))
-            .split("\n")
+        linesOf(withoutComments(read(path)))
             .filter((line) => unbraced.test(line))
             .map((line) => `${path}: ${line.trim()}`),
     );
@@ -216,8 +209,7 @@ it("writes a comment above top-level code as a doc block, not as // lines", () =
     const scripts = everyFile.filter((path) => path.endsWith(".js"));
 
     const found = scripts.flatMap((path) =>
-        read(path)
-            .split(LINE_BREAK)
+        linesOf(read(path))
             .filter((line) => line.startsWith("//"))
             .map((line) => `${path}: ${line}`),
     );

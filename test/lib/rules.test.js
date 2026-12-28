@@ -299,6 +299,13 @@ test("isValidIpv4() - it rejects everything else", () => {
         "a number": 1234,
         "an object": {},
         "an array holding an address": ["1.2.3.4"],
+        "a part written as a plus sign and a number": "+1.2.3.4",
+        "a part written as minus zero": "-0.2.3.4",
+        "a part written in hex": "0x1.2.3.4",
+        "a part written with an exponent": "1e2.2.3.4",
+        "a part that is the word NaN": "NaN.2.3.4",
+        "a part that is the word Infinity": "Infinity.2.3.4",
+        "a part written in full-width digits": "\uFF11.2.3.4",
     };
 
     for (const [name, ip] of Object.entries(cases)) {
@@ -457,13 +464,16 @@ test("blockRules(), privateAllowRule() & userAllowRule() - they build exactly th
 test("blockRules(), privateAllowRule() & userAllowRule() - they only use syntax that Chrome's regex engine supports", () => {
     const all = [...blockRules(), privateAllowRule(), userAllowRule(FIRST_USER_RULE_ID, "10.0.0.1")];
 
-    // Syntax Chrome's engine lacks: `\(\?[=!<]` is "(?=", "(?!" or "(?<", the
-    // start of a lookahead, lookbehind or named group, and `\\[1-9]` is a
-    // backslash and a digit, a backreference.
-    const unsupported = /\(\?[=!<]|\\[1-9]/;
+    // Syntax Chrome's engine lacks: "(?=", "(?!" and "(?<" start a lookahead,
+    // a lookbehind or a named group, and a backslash followed by a digit
+    // from 1 to 9 is a backreference.
+    const backreferences = ["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((digit) => `\\${digit}`);
+    const unsupported = ["(?=", "(?!", "(?<", ...backreferences];
 
     for (const { condition } of all) {
-        assert.doesNotMatch(condition.regexFilter, unsupported);
+        const used = unsupported.filter((syntax) => condition.regexFilter.includes(syntax));
+
+        assert.deepEqual(used, [], condition.regexFilter);
     }
 });
 

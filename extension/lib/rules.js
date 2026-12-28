@@ -96,27 +96,36 @@ const ANY_IPV4 = String.raw`(?:${OCTET}\.){3}${OCTET}`;
 const PRIVATE_IPV4 = String.raw`(?:10\.\d+|172\.(?:1[6-9]|2\d|3[01])|192\.168)\.\d+\.\d+`;
 
 /**
- * A whole string that is exactly four numbers from 0 to 255 separated by dots,
- * with no leading zeros.
+ * True for one part of an address: a whole number from 0 to 255, written the
+ * way that number is normally written. Turning the text into a number and
+ * back must give the same text, which rules out leading zeros, signs, spaces,
+ * hex and anything that is not a number at all.
  *
- * Piece by piece:
- * - `^` and `$` the start and end of the string, so nothing else may be there
- * - each number is one of: `25[0-5]` 250 to 255, `2[0-4]\d` 200 to 249,
- *   `1\d\d` 100 to 199, `[1-9]\d` 10 to 99, `\d` 0 to 9
- * - `(?:number\.){3}` a number and a literal dot, three times, then one more
- *   number
+ * @param {string} part
+ * @returns {boolean}
  */
-const STRICT_IPV4 = /^(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]\d|\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]\d|\d)$/;
+function isOctet(part) {
+    const value = Number(part);
+
+    return String(value) === part && value >= 0 && value <= 255;
+}
 
 /**
- * True only for a canonical dotted-quad IPv4 address. Leading zeros are
- * rejected because Chrome reads them as octal, i.e. as a different address.
+ * True only for a canonical dotted-quad IPv4 address: four parts separated by
+ * dots, each from 0 to 255. Leading zeros are rejected because Chrome reads
+ * them as octal, i.e. as a different address.
  *
  * @param {unknown} ip
  * @returns {boolean}
  */
 export function isValidIpv4(ip) {
-    return typeof ip === "string" && STRICT_IPV4.test(ip);
+    if (typeof ip !== "string") {
+        return false;
+    }
+
+    const parts = ip.split(".");
+
+    return parts.length === 4 && parts.every(isOctet);
 }
 
 /**
