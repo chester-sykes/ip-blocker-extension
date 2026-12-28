@@ -34,11 +34,12 @@ it("loads the service worker as a module", () => {
 it("has a changelog entry for the version in the manifest", () => {
     const changelog = readFileSync(new URL("../CHANGELOG.md", import.meta.url), "utf8");
 
-    // A line that starts "## [1.1.0]", for whatever the version is. The dots
-    // in the version are escaped so they only match dots, `\[` and `\]` are
-    // literal square brackets, and the `m` flag lets `^` match at any line.
-    const version = manifest.version.replaceAll(".", String.raw`\.`);
-    const heading = new RegExp(String.raw`^## \[${version}\]`, "m");
+    // Each version in the changelog has a heading line such as "## [1.1.0] - ...".
+    const heading = `## [${manifest.version}]`;
+    const lines = changelog.split("\n");
 
-    assert.match(changelog, heading);
+    assert.ok(
+        lines.some((line) => line.startsWith(heading)),
+        `CHANGELOG.md has no line starting with "${heading}"`,
+    );
 });
