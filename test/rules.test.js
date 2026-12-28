@@ -78,6 +78,8 @@ describe("block rules", () => {
             "https://example.com/#http://1.2.3.4/",
             "https://example.com/?u=http://[::1]/",
             "https://example.com/a@6.6.6.6/",
+            "http://1-2-3-4/",
+            "http://1a2b3c4/",
             "file:///1.2.3.4",
         ]);
     });
@@ -223,6 +225,18 @@ describe("isValidIpv4", () => {
         }
     });
 
+    test("accepts 0 to 255 in every position and nothing above", () => {
+        for (let position = 0; position < 4; position++) {
+            const withOctet = (value) => [1, 2, 3, 4].map((n, i) => (i === position ? value : n)).join(".");
+            for (let value = 0; value <= 255; value++) {
+                assert.equal(isValidIpv4(withOctet(value)), true, withOctet(value));
+            }
+            for (const value of [256, 260, 300, 999, 1000]) {
+                assert.equal(isValidIpv4(withOctet(value)), false, withOctet(value));
+            }
+        }
+    });
+
     test("rejects everything else", () => {
         const bad = [
             "", " ", "1.2.3", "1.2.3.4.5", "256.1.1.1", "1.2.3.256", "1.2.3.-4",
@@ -250,6 +264,29 @@ describe("ipFromUserRule", () => {
     test("recovers the IP from a version 1.0.0 rule", () => {
         const [legacy] = legacyRules({ allowedIps: ["10.0.0.5"] }).filter((r) => r.priority === 3);
         assert.equal(ipFromUserRule(legacy), "10.0.0.5");
+    });
+
+    test("recovers the IP from a rule whose pattern was built differently", () => {
+        const stored = (regexFilter) => ({ ...userAllowRule(40, "8.8.8.8"), condition: { regexFilter, resourceTypes: ["main_frame"] } });
+        assert.equal(ipFromUserRule(stored(String.raw`^https?://8\.8\.8\.8(?:[:/]|$)`)), "8.8.8.8");
+        assert.equal(ipFromUserRule(stored(String.raw`^[a-z]+://(?:[^/]*@)?203\.0\.113\.5(?::\d+)?/`)), "203.0.113.5");
+    });
+
+    test("returns null when a stored pattern does not hold exactly one address", () => {
+        const stored = (regexFilter) => ({ ...userAllowRule(40, "8.8.8.8"), condition: { regexFilter, resourceTypes: ["main_frame"] } });
+        for (const filter of [
+            "^https?://example\\.com/",
+            String.raw`^https?://(?:8\.8\.8\.8|9\.9\.9\.9)/`,
+            String.raw`^https?://8\.8\.8/`,
+            String.raw`^https?://8\.8\.8\.8\.8/`,
+            String.raw`^https?://1118\.8\.8\.8/`,
+            String.raw`^https?://8\.8\.8\.8888/`,
+            String.raw`^https?://300\.8\.8\.8/`,
+            "^https?://8.8.8.8/",
+            "",
+        ]) {
+            assert.equal(ipFromUserRule(stored(filter)), null, filter);
+        }
     });
 
     test("returns null for rules that are not user allow rules", () => {
@@ -287,6 +324,24 @@ describe("reserved ids and priorities", () => {
         assert.equal(FIRST_USER_RULE_ID, 29);
         assert.deepEqual(blockRules().map((rule) => rule.id), [1, 2]);
         assert.equal(privateAllowRule().id, 3);
+    });
+});
+
+describe("stored pattern text", () => {
+    // These strings are saved in every user's browser. If one has to change,
+    // check that planSync still recognises rules saved with the old text
+    // (see "upgrades rules saved with an earlier pattern") before updating it.
+    test("is exactly what earlier versions saved", () => {
+        const start = String.raw`^[a-z][a-z0-9+.-]*://(?:[^/?#]*@)?`;
+        const end = String.raw`(?::\d*)?(?:[/?#]|$)`;
+        const [ipv4, ipv6] = blockRules();
+        assert.equal(ipv4.condition.regexFilter, start + String.raw`(?:\d{1,3}\.){3}\d{1,3}` + end);
+        assert.equal(ipv6.condition.regexFilter, start + String.raw`\[`);
+        assert.equal(
+            privateAllowRule().condition.regexFilter,
+            start + String.raw`(?:10\.\d+|172\.(?:1[6-9]|2\d|3[01])|192\.168)\.\d+\.\d+` + end,
+        );
+        assert.equal(userAllowRule(29, "10.0.0.1").condition.regexFilter, start + String.raw`10\.0\.0\.1` + end);
     });
 });
 
@@ -330,6 +385,17 @@ describe("isPrivateEnabled", () => {
         for (const missingId of [1, 2, 3, 10, 18]) {
             assert.equal(isPrivateEnabled(complete.filter((rule) => rule.id !== missingId)), false, `without ${missingId}`);
         }
+    });
+
+    test("recognises the private rule even if its pattern was built differently", () => {
+        const older = {
+            ...privateAllowRule(),
+            condition: { regexFilter: String.raw`^https?://(?:10|192\.168)\.`, resourceTypes: ["main_frame"] },
+        };
+        assert.equal(isPrivateEnabled([...blockRules(), older]), true);
+        assert.deepEqual(privateRuleIds([...blockRules(), older]), [3]);
+        assert.equal(isPrivateEnabled([...blockRules(), { ...older, action: { type: "block" } }]), false);
+        assert.equal(isPrivateEnabled([...blockRules(), { ...older, id: 4 }]), false);
     });
 
     test("ignores version 1.0.0 patterns on rules that are not private allow rules", () => {
@@ -439,6 +505,29 @@ describe("planSync", () => {
             assert.equal(isBlockingInstalled(repaired), true);
             assertBlocked(repaired, ["http://1.2.3.4/"]);
         }
+    });
+
+    test("upgrades rules saved with an earlier pattern and keeps the user's settings", () => {
+        const earlierPrivate = {
+            ...privateAllowRule(),
+            condition: {
+                regexFilter: String.raw`^[a-z]+://(?:10\.\d{1,3}|192\.168)\.\d{1,3}\.\d{1,3}/`,
+                resourceTypes: ["main_frame"],
+            },
+        };
+        const earlierUser = {
+            ...userAllowRule(31, "8.8.8.8"),
+            condition: { regexFilter: String.raw`^https?://8\.8\.8\.8(?:[:/]|$)`, resourceTypes: ["main_frame"] },
+        };
+        const before = [...blockRules(), earlierPrivate, earlierUser];
+        const after = applyPlan(before, planSync(before));
+
+        assert.equal(isPrivateEnabled(after), true);
+        assert.deepEqual(after.find((rule) => rule.id === 3), privateAllowRule());
+        assert.deepEqual(after.find((rule) => rule.id === 31), userAllowRule(31, "8.8.8.8"));
+        assertAllowed(after, ["http://8.8.8.8/", "http://172.16.0.1/"]);
+        assertBlocked(after, ["http://8.8.8.88/", "http://9.9.9.9/"]);
+        assert.equal(planSync(after), null);
     });
 
     test("restores a block rule that has gone missing", () => {
