@@ -159,7 +159,7 @@ export async function listAllowedIps(dnr) {
  * @param {number} [ownId]
  * @returns {string | null} one of ERROR, or null
  */
-function validateIpAddress(entries, ip, ownId) {
+function validateAllowListEntry(entries, ip, ownId) {
     if (!isValidIpv4(ip)) {
         return ERROR.INVALID;
     }
@@ -179,7 +179,7 @@ function validateIpAddress(entries, ip, ownId) {
 export function addAllowedIp(dnr, ip) {
     return change(async () => {
         const rules = await dnr.getDynamicRules();
-        const error = validateIpAddress(userEntries(rules), ip);
+        const error = validateAllowListEntry(userEntries(rules), ip);
 
         if (error !== null) {
             return { ok: false, error };
@@ -208,7 +208,7 @@ export function updateAllowedIp(dnr, id, ip) {
             return { ok: false, error: ERROR.MISSING };
         }
 
-        const error = validateIpAddress(entries, ip, id);
+        const error = validateAllowListEntry(entries, ip, id);
 
         if (error !== null) {
             return { ok: false, error };
