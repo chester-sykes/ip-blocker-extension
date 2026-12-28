@@ -96,24 +96,20 @@ const testFiles = everyFile.filter((path) => path.startsWith(TEST_FOLDER) && pat
 const libFor = (testFile) => `extension/${testFile.slice(TEST_FOLDER.length, -TEST_SUFFIX.length)}.js`;
 
 /**
- * The start of a test(...) call, up to the end of its title.
+ * The start of a test(...) call up to the end of its title, with the title
+ * captured. Variants such as test.skip(...) count, and so does any kind of
+ * quote.
  *
- * Piece by piece:
- * - `^\s*test` "test" at the start of a line, after any indentation
- * - `(?:\.\w+)?` optionally a dot and a word, as in test.skip
- * - `\(\s*` the opening bracket and any spaces
- * - `(["'`])` the opening quote of the title, whichever kind, remembered as group 1
- * - `((?:\\.|(?!\1)[^\\])*)` the title, as group 2: any run of escaped
- *   characters, or characters that are not that same quote
- * - `\1` the same quote again, closing the title
- * - the `g` flag finds every call and `m` lets `^` match at each line
+ * In `test("isValidIpv4() - it accepts zero", () => {` it matches
+ * `test("isValidIpv4() - it accepts zero"` and captures the text in the quotes.
  */
 const TEST_CALL = /^\s*test(?:\.\w+)?\(\s*(["'`])((?:\\.|(?!\1)[^\\])*)\1/gm;
 
 /**
- * A function name followed by "()": `[A-Za-z_$]` a letter, "_" or "$", then
- * `[\w$]*` any letters, digits, "_" or "$", then `\(\)` the two brackets. The
- * name is captured without the brackets, and `g` finds every one.
+ * A function name followed by "()", with the name captured.
+ *
+ * In "addAllowedIp() & removeAllowedIp()" it finds "addAllowedIp" and
+ * "removeAllowedIp".
  */
 const NAMED_FUNCTION = /([A-Za-z_$][\w$]*)\(\)/g;
 
@@ -142,8 +138,8 @@ it("uses no em dashes in any file", () => {
 it("keeps lib/ free of browser globals, so it can be tested without a browser", () => {
     assert.notEqual(libFiles.length, 0);
 
-    // One of these names as a whole word: `\b` on each side is a word boundary,
-    // so "windowed" would not count.
+    // One of the browser's global names as a whole word. Matches "chrome" in
+    // "chrome.action", but not "windowed".
     const browserGlobal = /\b(?:chrome|document|window|navigator)\b/;
 
     for (const path of libFiles) {
@@ -154,8 +150,8 @@ it("keeps lib/ free of browser globals, so it can be tested without a browser", 
 it("never builds HTML from strings or evaluates code", () => {
     assert.notEqual(shippedFiles.length, 0);
 
-    // Any of these, anywhere in the code. `\beval\(` is a call to eval as a
-    // whole word, and `new Function\b` is that exact constructor.
+    // Any way of building HTML from a string or running a string as code.
+    // Matches "element.innerHTML", "eval(" and "new Function".
     const unsafe = /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function\b/;
 
     for (const path of shippedFiles) {
@@ -164,15 +160,16 @@ it("never builds HTML from strings or evaluates code", () => {
 });
 
 it("spells each fixed value once, in the constant that owns it", () => {
-    // One of the listed values with a quote of any kind on each side.
+    // One of the fixed values with a quote of any kind on each side. Matches
+    // "block" and 'missing' written with their quotes, but not "blocked".
     const fixedValue = /["'`](?:block|allow|allowAllRequests|main_frame|invalid|duplicate|missing|failed)["'`]/;
 
     const strays = shippedFiles.flatMap((path) => {
         let source = withoutComments(read(path));
 
         for (const name of OWNERS[path] ?? []) {
-            // A line that starts "export const NAME = Object.freeze({", then
-            // `[^}]*` anything that is not a closing brace, then "});".
+            // The whole statement that defines the constant. For ACTION it matches
+            // `export const ACTION = Object.freeze({ BLOCK: "block", ALLOW: "allow" });`.
             const definition = new RegExp(String.raw`^export const ${name} = Object\.freeze\(\{[^}]*\}\);`, "gm");
             assert.equal((source.match(definition) ?? []).length, 1, `${path} should define ${name} exactly once`);
             source = source.replace(definition, "");
@@ -189,10 +186,8 @@ it("spells each fixed value once, in the constant that owns it", () => {
 
 it("puts braces around the body of every if, else, for and while", () => {
     const scripts = everyFile.filter((path) => path.endsWith(".js"));
-    // A control statement with its body on the same line, or with no braces:
-    // - `^\s*(?:\} )?` indentation, and optionally the "} " before an else
-    // - then "if (", "else if (", "for (", "while (" or "else"
-    // - `.*[;)]$` the rest of the line, ending in ";" or ")" and not in "{"
+    // An if, else, for or while whose body is not in braces. Matches
+    // `if (!ok) return;` and `else save();`, but not `if (!ok) {`.
     const unbraced = /^\s*(?:\} )?(?:(?:else )?if \(|for \(|while \(|else\b).*[;)]$/;
 
     const found = scripts.flatMap((path) =>
@@ -223,17 +218,16 @@ it("has a test file for every file in lib/", () => {
 });
 
 it("uses no describe or suite blocks in tests", () => {
-    // "describe" or "suite" as a whole word, optionally followed by a dot and
-    // a word as in describe.skip, then an opening bracket: a call to one.
+    // A call to describe or suite, including variants. Matches `describe(` and
+    // `describe.skip(`, but not `described(`.
     const grouping = /\b(?:describe|suite)(?:\.\w+)?\(/;
     assert.deepEqual(testFiles.filter((path) => grouping.test(withoutComments(read(path)))), []);
 });
 
 it("names each test() after the function under test: functionName() - it ...", () => {
-    // A title such as "addAllowedIp() - it ..." or "a(), b() & c() - they ...":
-    // - `^[A-Za-z_$][\w$]*\(\)` a function name and "()" at the start
-    // - `(?:(?:, | & )name\(\))*` any number of further names, each after ", " or " & "
-    // - ` - (?:it|they) \S` then " - it " or " - they " and at least one more character
+    // A title that starts with the function under test. Matches
+    // "addAllowedIp() - it rejects a duplicate" and "a(), b() & c() - they agree",
+    // but not "rejects a duplicate".
     const pattern = /^[A-Za-z_$][\w$]*\(\)(?:(?:, | & )[A-Za-z_$][\w$]*\(\))* - (?:it|they) \S/;
 
     const badlyNamed = testFiles.flatMap((path) =>

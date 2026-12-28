@@ -45,53 +45,48 @@ export const FIRST_USER_RULE_ID = 29;
  */
 
 /**
- * "scheme://" followed by optional userinfo ("user:pass@"). Userinfo cannot
- * contain "/", "?" or "#", so this never reaches past the host.
+ * The start of a URL up to its host: the scheme and "://", then an optional
+ * "user:pass@". That optional part may not contain "/", "?" or "#", so the
+ * match can never reach past the host.
  *
- * Piece by piece:
- * - `^` the start of the URL
- * - `[a-z][a-z0-9+.-]*` the scheme: a letter, then letters, digits, "+", "." or "-"
- * - `://` those three characters
- * - `(?:[^/?#]*@)?` optionally, any run of characters other than "/", "?" and
- *   "#" that ends in "@": the userinfo
+ * Matches "http://" and "https://user:pass@".
  */
 const HOST_START = String.raw`^[a-z][a-z0-9+.-]*://(?:[^/?#]*@)?`;
 
 /**
- * After the host: an optional port, then the path, query, fragment or the end.
+ * What may come straight after the host: an optional port, then the start of
+ * the path, query or fragment, or the end of the URL.
  *
- * Piece by piece:
- * - `(?::\d*)?` optionally, ":" and any number of digits: the port
- * - `(?:[/?#]|$)` then "/", "?" or "#", or the end of the URL
+ * Matches ":8080/", "/", "?" and "#", and the end of "http://1.2.3.4".
  */
 const HOST_END = String.raw`(?::\d*)?(?:[/?#]|$)`;
 
 /**
- * One part of an IPv4 address: `\d{1,3}` is one to three digits.
+ * One part of an IPv4 address: one to three digits.
+ *
+ * Matches "7", "42" and "255".
  */
 const OCTET = String.raw`\d{1,3}`;
 
 /**
- * Anything shaped like an IPv4 address, such as "1.2.3.4": `(?:OCTET\.){3}` is
- * a part followed by a literal dot, three times, and then one more part. It
- * does not check that each part is 255 or less.
+ * Anything shaped like an IPv4 address: four parts separated by dots. It does
+ * not check that each part is 255 or less.
+ *
+ * Matches "1.2.3.4" and "999.1.1.1".
  */
 const ANY_IPV4 = String.raw`(?:${OCTET}\.){3}${OCTET}`;
 
 /**
- * The RFC 1918 ranges: 10/8, 172.16/12 and 192.168/16.
+ * An address in one of the RFC 1918 ranges: 10/8, 172.16/12 and 192.168/16.
+ *
+ * Matches "10.0.0.1", "172.16.5.4", "172.31.0.1" and "192.168.1.1", but not
+ * "172.32.0.1" or "192.169.1.1".
  *
  * Chrome refuses any regexFilter whose compiled form is larger than 2KB, and
  * a refused rule would stop every rule from being installed. Repetition
  * counts such as \d{1,3} are costly, so this pattern uses \d+ and shares the
  * last two octets between the ranges. Measured with RE2 it needs about 70%
  * of the limit, which leaves headroom. Measure again before adding a range.
- *
- * Piece by piece:
- * - `10\.\d+` "10." and one or more digits: 10.x
- * - `172\.(?:1[6-9]|2\d|3[01])` "172." and 16 to 19, 20 to 29, or 30 to 31
- * - `192\.168` exactly that
- * - `\.\d+\.\d+` whichever of those matched, then two more dotted numbers
  */
 const PRIVATE_IPV4 = String.raw`(?:10\.\d+|172\.(?:1[6-9]|2\d|3[01])|192\.168)\.\d+\.\d+`;
 
@@ -152,7 +147,8 @@ function rule(id, priority, type, regexFilter) {
 export function blockRules() {
     return [
         rule(RULE_ID.BLOCK_IPV4, PRIORITY.BLOCK, ACTION.BLOCK, HOST_START + ANY_IPV4 + HOST_END),
-        // `\[` is a literal "[", which is how every IPv6 host starts.
+        // The pattern ends with the "[" that every IPv6 host starts with, as in
+        // "http://[::1]/".
         rule(RULE_ID.BLOCK_IPV6, PRIORITY.BLOCK, ACTION.BLOCK, HOST_START + String.raw`\[`),
     ];
 }
@@ -179,20 +175,16 @@ export function userAllowRule(id, ip) {
         throw new TypeError(`not a valid IPv4 address: ${ip}`);
     }
 
-    // Each "." becomes `\.` so that it matches a real dot and not any character.
+    // Each dot is escaped, so the rule for "1.2.3.4" cannot match "1x2x3x4".
     return rule(id, PRIORITY.USER, ACTION.ALLOW, HOST_START + ip.replaceAll(".", String.raw`\.`) + HOST_END);
 }
 
 /**
- * One dotted-quad address written the way a pattern writes it ("8\.8\.8\.8"),
- * not part of a longer run of digits or dots.
+ * One IPv4 address as a pattern writes it, with a backslash before each dot,
+ * and not part of a longer run of digits or dots.
  *
- * Piece by piece:
- * - `(?<![\d.])` not straight after a digit or a dot
- * - `(?:\d{1,3}\\\.){3}` one to three digits, a backslash and a dot, three times
- * - `\d{1,3}` the last part: one to three digits
- * - `(?![\d\\])` not followed by a digit or a backslash
- * - the `g` flag finds every address in the text, not only the first
+ * Finds "8\.8\.8\.8" in "^https?://8\.8\.8\.8/", and nothing in a pattern
+ * that holds "8\.8\.8\.8\.8".
  */
 const ESCAPED_IPV4 = /(?<![\d.])(?:\d{1,3}\\\.){3}\d{1,3}(?![\d\\])/g;
 
