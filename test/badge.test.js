@@ -5,10 +5,15 @@ import { showBlockingStatus } from "../lib/badge.js";
 
 // Stand-in for chrome.action that remembers what was last set.
 // `failing` lists the settings ("text", "title", "color") that reject.
+// Like the real API, each setting takes effect a little later. The earlier a
+// setting is applied the slower it is here, so the order, and everything
+// being in place on return, only hold if each call is awaited.
 function createFakeAction({ failing = [] } = {}) {
     const state = { text: "", title: "IP Blocker", color: null };
     const order = [];
     const set = (key) => async (details) => {
+        const delay = { color: 10, text: 5, title: 0 }[key];
+        await new Promise((resolve) => setTimeout(resolve, delay));
         if (failing.includes(key)) throw new Error("simulated chrome.action failure");
         state[key] = details[key];
         order.push(key);

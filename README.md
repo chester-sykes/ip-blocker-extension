@@ -25,9 +25,9 @@ npm test
 - `lib/badge.js` shows the warning on the toolbar icon.
 - `popup.js` and `background.js` are thin wrappers around those files.
 
-Conventions, checked by `test/arch.test.js`:
+Conventions (`test/arch.test.js` checks the ones that can be checked mechanically):
 
-- Tests are named `functionName() - it ...` after the function under test, with no `describe` blocks, and each file in `lib/` has a test file of the same name.
-- Each behaviour is tested once, where it lives: `test/rules.test.js` owns what a rule matches, and `test/store.test.js` only checks which rules are stored.
-- Fixed values such as action types and error codes are spelled once, in a frozen constant, and used through it everywhere else.
+- A test of one function is written with `test(...)` and named `functionName() - it ...`. A test that is not about one function uses `it(...)` with a plain title. There are no `describe` blocks, and each file in `lib/` has a test file of the same name that names every function it exports.
+- Each behaviour is tested once, where it lives: `test/rules.test.js` owns what a rule matches, and `test/store.test.js` only checks which rules are stored. This one is a habit, not something a test can enforce.
+- Fixed values such as action types and error codes are spelled once in the shipped code, in a frozen constant, and used through it everywhere else.
 - `lib/` never touches `chrome.*` or the DOM, and nothing builds HTML from strings.

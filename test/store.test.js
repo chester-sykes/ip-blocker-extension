@@ -68,6 +68,12 @@ test("syncRules() - it rejects when the rules cannot be read or written", async 
     assert.deepEqual(stored(), []);
 });
 
+test("syncRules() - it takes its turn with other changes", async () => {
+    dnr = createFakeDnr(legacyRules({ privateEnabled: true }));
+    await Promise.all([syncRules(dnr), setPrivateAllowed(dnr, false)]);
+    assert.deepEqual(stored(), blockRules());
+});
+
 test("isBlockingActive() - it is true once the rules are installed", async () => {
     assert.equal(await isBlockingActive(dnr), true);
 });

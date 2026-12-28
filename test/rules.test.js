@@ -245,6 +245,7 @@ test("isValidIpv4() - it rejects everything else", () => {
         "", " ", "1.2.3", "1.2.3.4.5", "256.1.1.1", "1.2.3.256", "1.2.3.-4",
         "a.b.c.d", "1.2.3.4/24", "1.2.3.4:80", " 1.2.3.4", "1.2.3.4 ", "1.2.3.4\n",
         "http://1.2.3.4", "1..2.3", "::1", "1.2.3.4.*",
+        "1a2b3c4", "1,2,3,4", "1 2 3 4", "1.2.3,4",
     ];
     for (const ip of bad) assert.equal(isValidIpv4(ip), false, JSON.stringify(ip));
     for (const ip of [undefined, null, 1234, {}, ["1.2.3.4"]]) assert.equal(isValidIpv4(ip), false);
@@ -282,6 +283,7 @@ test("ipFromUserRule() - it returns null when a stored pattern does not hold exa
         String.raw`^https?://8\.8\.8\.8\.8/`,
         String.raw`^https?://1118\.8\.8\.8/`,
         String.raw`^https?://8\.8\.8\.8888/`,
+        String.raw`^https?://1\.2\.3\.1234/`,
         String.raw`^https?://300\.8\.8\.8/`,
         "^https?://8.8.8.8/",
         "",
