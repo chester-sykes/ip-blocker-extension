@@ -7,7 +7,7 @@ import {
     blockRules,
     privateAllowRule,
     userAllowRule,
-} from "../extension/lib/rules.js";
+} from "../../extension/lib/rules.js";
 import {
     ERROR,
     syncRules,
@@ -19,11 +19,11 @@ import {
     isBlockingActive,
     isPrivateAllowed,
     setPrivateAllowed,
-} from "../extension/lib/store.js";
-import { byId, createFakeDnr, legacyRules } from "./helpers.js";
+} from "../../extension/lib/store.js";
+import { byId, createFakeDnr, legacyRules } from "../helpers.js";
 
 // These tests check which rules the store reads and writes. What a rule
-// matches is owned by test/rules.test.js, so expected rules are built with
+// matches is owned by test/lib/rules.test.js, so expected rules are built with
 // the same builders the store uses.
 
 let dnr;

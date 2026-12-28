@@ -42,9 +42,10 @@ const everyFile = textFilesUnder();
 // Everything Chrome is given lives in extension/, and nothing else does.
 const shippedFiles = everyFile.filter((path) => /^extension\/.+\.js$/.test(path));
 const libFiles = shippedFiles.filter((path) => /^extension\/lib\/[^/]+\.js$/.test(path));
-const testFiles = everyFile.filter((path) => /^test\/[^/]+\.test\.js$/.test(path));
+const testFiles = everyFile.filter((path) => /^test\/.+\.test\.js$/.test(path));
 
-const libFor = (testFile) => testFile.replace(/^test\/(.+)\.test\.js$/, "extension/lib/$1.js");
+// test/ mirrors extension/: test/lib/rules.test.js is the test for extension/lib/rules.js.
+const libFor = (testFile) => testFile.replace(/^test\/(.+)\.test\.js$/, "extension/$1.js");
 
 // The title of every test(...) call, however it is quoted or indented, and
 // including variants such as test.skip(...).

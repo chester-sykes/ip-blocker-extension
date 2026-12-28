@@ -17,8 +17,8 @@ import {
     isValidIpv4,
     nextUserRuleId,
     planSync,
-} from "../extension/lib/rules.js";
-import { applyUpdate, byId, decide, legacyRules } from "./helpers.js";
+} from "../../extension/lib/rules.js";
+import { applyUpdate, byId, decide, legacyRules } from "../helpers.js";
 
 const assertBlocked = (rules, urls) => {
     for (const url of urls) assert.equal(decide(rules, url), ACTION.BLOCK, `expected BLOCK for ${url}`);
@@ -211,8 +211,15 @@ test("userAllowRule() - it treats the dots as literal dots", () => {
 });
 
 test("userAllowRule() - it refuses to build a rule from anything but a valid address", () => {
-    for (const bad of [".*", "10.0.0", "010.0.0.1", "", undefined]) {
-        assert.throws(() => userAllowRule(FIRST_USER_RULE_ID, bad), TypeError);
+    const cases = {
+        "a pattern": ".*",
+        "three parts": "10.0.0",
+        "a leading zero": "010.0.0.1",
+        "an empty string": "",
+        "nothing": undefined,
+    };
+    for (const [name, bad] of Object.entries(cases)) {
+        assert.throws(() => userAllowRule(FIRST_USER_RULE_ID, bad), TypeError, name);
     }
 });
 
@@ -224,9 +231,13 @@ test("userAllowRule() - it uses a plain allow action on top-level navigations", 
 });
 
 test("isValidIpv4() - it accepts dotted-quad addresses", () => {
-    for (const ip of ["0.0.0.0", "1.2.3.4", "192.168.1.1", "255.255.255.255"]) {
-        assert.equal(isValidIpv4(ip), true, ip);
-    }
+    const cases = {
+        "all zeros": "0.0.0.0",
+        "single digits": "1.2.3.4",
+        "a private address": "192.168.1.1",
+        "the highest address": "255.255.255.255",
+    };
+    for (const [name, ip] of Object.entries(cases)) assert.equal(isValidIpv4(ip), true, name);
 });
 
 test("isValidIpv4() - it accepts 0 to 255 in every position and nothing above", () => {
@@ -242,26 +253,54 @@ test("isValidIpv4() - it accepts 0 to 255 in every position and nothing above", 
 });
 
 test("isValidIpv4() - it rejects everything else", () => {
-    const bad = [
-        "", " ", "1.2.3", "1.2.3.4.5", "256.1.1.1", "1.2.3.256", "1.2.3.-4",
-        "a.b.c.d", "1.2.3.4/24", "1.2.3.4:80", " 1.2.3.4", "1.2.3.4 ", "1.2.3.4\n",
-        "http://1.2.3.4", "1..2.3", "::1", "1.2.3.4.*",
-        "1a2b3c4", "1,2,3,4", "1 2 3 4", "1.2.3,4",
-    ];
-    for (const ip of bad) assert.equal(isValidIpv4(ip), false, JSON.stringify(ip));
-    for (const ip of [undefined, null, 1234, {}, ["1.2.3.4"]]) assert.equal(isValidIpv4(ip), false);
+    const cases = {
+        "an empty string": "",
+        "a space": " ",
+        "three parts": "1.2.3",
+        "five parts": "1.2.3.4.5",
+        "a first part over 255": "256.1.1.1",
+        "a last part over 255": "1.2.3.256",
+        "a negative part": "1.2.3.-4",
+        "letters": "a.b.c.d",
+        "a prefix length": "1.2.3.4/24",
+        "a port": "1.2.3.4:80",
+        "a leading space": " 1.2.3.4",
+        "a trailing space": "1.2.3.4 ",
+        "a trailing newline": "1.2.3.4\n",
+        "a whole URL": "http://1.2.3.4",
+        "an empty part": "1..2.3",
+        "an IPv6 address": "::1",
+        "a wildcard part": "1.2.3.4.*",
+        "letters in place of dots": "1a2b3c4",
+        "commas in place of dots": "1,2,3,4",
+        "spaces in place of dots": "1 2 3 4",
+        "one comma in place of a dot": "1.2.3,4",
+        "undefined": undefined,
+        "null": null,
+        "a number": 1234,
+        "an object": {},
+        "an array holding an address": ["1.2.3.4"],
+    };
+    for (const [name, ip] of Object.entries(cases)) assert.equal(isValidIpv4(ip), false, name);
 });
 
 test("isValidIpv4() - it rejects leading zeros, which Chrome would read as a different address", () => {
-    for (const ip of ["010.0.0.1", "01.2.3.4", "1.2.3.04", "00.0.0.0"]) {
-        assert.equal(isValidIpv4(ip), false, ip);
-    }
+    const cases = {
+        "a three digit first part": "010.0.0.1",
+        "a two digit first part": "01.2.3.4",
+        "a last part": "1.2.3.04",
+        "a doubled zero": "00.0.0.0",
+    };
+    for (const [name, ip] of Object.entries(cases)) assert.equal(isValidIpv4(ip), false, name);
 });
 
 test("ipFromUserRule() - it recovers the IP from a rule built by userAllowRule", () => {
-    for (const ip of ["10.0.0.1", "8.8.8.8", "255.255.255.255"]) {
-        assert.equal(ipFromUserRule(userAllowRule(40, ip)), ip);
-    }
+    const cases = {
+        "a private address": "10.0.0.1",
+        "a public address": "8.8.8.8",
+        "the highest address": "255.255.255.255",
+    };
+    for (const [name, ip] of Object.entries(cases)) assert.equal(ipFromUserRule(userAllowRule(40, ip)), ip, name);
 });
 
 test("ipFromUserRule() - it recovers the IP from a version 1.0.0 rule", () => {
@@ -277,19 +316,20 @@ test("ipFromUserRule() - it recovers the IP from a rule whose pattern was built 
 
 test("ipFromUserRule() - it returns null when a stored pattern does not hold exactly one address", () => {
     const stored = (regexFilter) => withPattern(userAllowRule(40, "8.8.8.8"), regexFilter);
-    for (const filter of [
-        "^https?://example\\.com/",
-        String.raw`^https?://(?:8\.8\.8\.8|9\.9\.9\.9)/`,
-        String.raw`^https?://8\.8\.8/`,
-        String.raw`^https?://8\.8\.8\.8\.8/`,
-        String.raw`^https?://1118\.8\.8\.8/`,
-        String.raw`^https?://8\.8\.8\.8888/`,
-        String.raw`^https?://1\.2\.3\.1234/`,
-        String.raw`^https?://300\.8\.8\.8/`,
-        "^https?://8.8.8.8/",
-        "",
-    ]) {
-        assert.equal(ipFromUserRule(stored(filter)), null, filter);
+    const cases = {
+        "no address": "^https?://example\\.com/",
+        "two addresses": String.raw`^https?://(?:8\.8\.8\.8|9\.9\.9\.9)/`,
+        "three parts": String.raw`^https?://8\.8\.8/`,
+        "five parts": String.raw`^https?://8\.8\.8\.8\.8/`,
+        "a first part that is too long": String.raw`^https?://1118\.8\.8\.8/`,
+        "a last part that is too long": String.raw`^https?://8\.8\.8\.8888/`,
+        "a four digit last part": String.raw`^https?://1\.2\.3\.1234/`,
+        "a part over 255": String.raw`^https?://300\.8\.8\.8/`,
+        "dots that are not escaped": "^https?://8.8.8.8/",
+        "an empty pattern": "",
+    };
+    for (const [name, filter] of Object.entries(cases)) {
+        assert.equal(ipFromUserRule(stored(filter)), null, name);
     }
 });
 
@@ -374,8 +414,15 @@ test("isPrivateEnabled() - it recognises the current rule and a complete version
 
 test("isPrivateEnabled() - it treats an incomplete version 1.0.0 set as off", () => {
     const complete = legacyRules({ privateEnabled: true });
-    for (const missingId of [1, 2, 3, 10, 18]) {
-        assert.equal(isPrivateEnabled(complete.filter((rule) => rule.id !== missingId)), false, `without ${missingId}`);
+    const cases = {
+        "without the 10.x rule": 1,
+        "without the 192.168.x rule": 2,
+        "without the first 172.x rule": 3,
+        "without a middle 172.x rule": 10,
+        "without the last 172.x rule": 18,
+    };
+    for (const [name, missingId] of Object.entries(cases)) {
+        assert.equal(isPrivateEnabled(complete.filter((rule) => rule.id !== missingId)), false, name);
     }
 });
 

@@ -31,7 +31,7 @@ npm test
 
 Conventions (`test/arch.test.js` checks the ones that can be checked mechanically):
 
-- A test of one function is written with `test(...)` and named `functionName() - it ...`. A test that is not about one function uses `it(...)` with a plain title. There are no `describe` blocks, and each file in `extension/lib/` has a test file of the same name that names every function it exports.
-- Each behaviour is tested once, where it lives: `test/rules.test.js` owns what a rule matches, and `test/store.test.js` only checks which rules are stored. This one is a habit, not something a test can enforce.
+- A test of one function is written with `test(...)` and named `functionName() - it ...`. A test that is not about one function uses `it(...)` with a plain title. There are no `describe` blocks, and each file in `extension/lib/` has a test file of the same name in `test/lib/` that names every function it exports. When one test runs over a list of inputs, each case has a name.
+- Each behaviour is tested once, where it lives: `test/lib/rules.test.js` owns what a rule matches, and `test/lib/store.test.js` only checks which rules are stored. This one is a habit, not something a test can enforce.
 - Fixed values such as action types and error codes are spelled once in the shipped code, in a frozen constant, and used through it everywhere else.
 - `extension/lib/` never touches `chrome.*` or the DOM, and nothing builds HTML from strings.
