@@ -1,6 +1,8 @@
 // Test helpers: an in-memory stand-in for chrome.declarativeNetRequest and a
 // small evaluator that decides what Chrome would do with a URL.
 
+import { ACTION, RESOURCE_TYPE } from "../lib/rules.js";
+
 // Mimics the parts of chrome.declarativeNetRequest the extension uses.
 // Calls resolve asynchronously so that races between callers can show up.
 export function createFakeDnr(initialRules = []) {
@@ -53,7 +55,8 @@ export function createFakeDnr(initialRules = []) {
 // Only regexFilter rules are understood; anything else is a test failure.
 // The URL is normalised first, as Chrome does before it matches any rule, so
 // alternative spellings of an address (hex, octal, a single number) count.
-export function decide(rules, rawUrl, resourceType = "main_frame") {
+// Returns ACTION.ALLOW or ACTION.BLOCK.
+export function decide(rules, rawUrl, resourceType = RESOURCE_TYPE.MAIN_FRAME) {
     const url = new URL(rawUrl).href;
     let winner = null;
     for (const rule of rules) {
@@ -64,7 +67,7 @@ export function decide(rules, rawUrl, resourceType = "main_frame") {
         if (resourceTypes && !resourceTypes.includes(resourceType)) continue;
         if (!new RegExp(regexFilter, "i").test(url)) continue;
 
-        const isAllow = rule.action.type !== "block";
+        const isAllow = rule.action.type !== ACTION.BLOCK;
         if (
             winner === null ||
             rule.priority > winner.priority ||
@@ -73,10 +76,12 @@ export function decide(rules, rawUrl, resourceType = "main_frame") {
             winner = { priority: rule.priority, isAllow };
         }
     }
-    return winner === null || winner.isAllow ? "allow" : "block";
+    return winner === null || winner.isAllow ? ACTION.ALLOW : ACTION.BLOCK;
 }
 
 // The dynamic rules exactly as version 1.0.0 of the extension created them.
+// The values are written out by hand on purpose: this is the record of what
+// that version stored, independent of the constants the current code uses.
 // `allowedIps` are given ids 29, 30, ... in order; `userRules` lets a test
 // choose the ids itself, as { id, ip } pairs.
 export function legacyRules({ privateEnabled = false, allowedIps = [], userRules = [] } = {}) {

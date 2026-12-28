@@ -1,20 +1,20 @@
-import { test } from "node:test";
+import { it } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 
 const root = new URL("../", import.meta.url);
 const manifest = JSON.parse(readFileSync(new URL("manifest.json", root), "utf8"));
 
-test("the description fits Chrome's 132 character limit", () => {
+it("has a description within Chrome's 132 character limit", () => {
     assert.ok(manifest.description.length <= 132, `${manifest.description.length} characters`);
 });
 
-test("only the declarativeNetRequest permission is requested", () => {
+it("requests only the declarativeNetRequest permission", () => {
     assert.deepEqual(manifest.permissions, ["declarativeNetRequest"]);
     assert.equal("host_permissions" in manifest, false);
 });
 
-test("every file the manifest points to exists", () => {
+it("points only to files that exist", () => {
     const files = [
         manifest.background.service_worker,
         manifest.action.default_popup,
@@ -24,6 +24,6 @@ test("every file the manifest points to exists", () => {
     for (const file of files) assert.ok(existsSync(new URL(file, root)), file);
 });
 
-test("the service worker is loaded as a module", () => {
+it("loads the service worker as a module", () => {
     assert.equal(manifest.background.type, "module");
 });

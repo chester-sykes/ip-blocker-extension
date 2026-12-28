@@ -1,4 +1,4 @@
-import { test, describe } from "node:test";
+import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { showBlockingStatus } from "../lib/badge.js";
@@ -22,51 +22,49 @@ function createFakeAction({ failing = [] } = {}) {
     };
 }
 
-describe("showBlockingStatus", () => {
-    test("shows no badge while blocking is active", async () => {
-        const action = createFakeAction();
-        await showBlockingStatus(action, true);
-        assert.equal(action.state.text, "");
-        assert.equal(action.state.title, "IP Blocker");
-    });
+test("showBlockingStatus() - it shows no badge while blocking is active", async () => {
+    const action = createFakeAction();
+    await showBlockingStatus(action, true);
+    assert.equal(action.state.text, "");
+    assert.equal(action.state.title, "IP Blocker");
+});
 
-    test("shows a warning badge and tooltip when blocking is not active", async () => {
-        const action = createFakeAction();
-        await showBlockingStatus(action, false);
-        assert.equal(action.state.text, "!");
-        assert.match(action.state.title, /could not/i);
-        assert.notEqual(action.state.color, null);
-    });
+test("showBlockingStatus() - it shows a warning badge and tooltip when blocking is not active", async () => {
+    const action = createFakeAction();
+    await showBlockingStatus(action, false);
+    assert.equal(action.state.text, "!");
+    assert.match(action.state.title, /could not/i);
+    assert.notEqual(action.state.color, null);
+});
 
-    test("sets the colour before the badge appears", async () => {
-        const action = createFakeAction();
-        await showBlockingStatus(action, false);
-        assert.ok(action.order.indexOf("color") < action.order.indexOf("text"));
-    });
+test("showBlockingStatus() - it sets the colour before the badge appears", async () => {
+    const action = createFakeAction();
+    await showBlockingStatus(action, false);
+    assert.ok(action.order.indexOf("color") < action.order.indexOf("text"));
+});
 
-    test("still sets the rest when one setting fails", async () => {
-        const noText = createFakeAction({ failing: ["text"] });
-        await showBlockingStatus(noText, false);
-        assert.match(noText.state.title, /could not/i);
+test("showBlockingStatus() - it still sets the rest when one setting fails", async () => {
+    const noText = createFakeAction({ failing: ["text"] });
+    await showBlockingStatus(noText, false);
+    assert.match(noText.state.title, /could not/i);
 
-        const noColour = createFakeAction({ failing: ["color"] });
-        await showBlockingStatus(noColour, false);
-        assert.equal(noColour.state.text, "!");
+    const noColour = createFakeAction({ failing: ["color"] });
+    await showBlockingStatus(noColour, false);
+    assert.equal(noColour.state.text, "!");
 
-        const noTitle = createFakeAction({ failing: ["title"] });
-        await showBlockingStatus(noTitle, false);
-        assert.equal(noTitle.state.text, "!");
-    });
+    const noTitle = createFakeAction({ failing: ["title"] });
+    await showBlockingStatus(noTitle, false);
+    assert.equal(noTitle.state.text, "!");
+});
 
-    test("clears the warning once blocking is active again", async () => {
-        const action = createFakeAction();
-        await showBlockingStatus(action, false);
-        await showBlockingStatus(action, true);
-        assert.equal(action.state.text, "");
-        assert.equal(action.state.title, "IP Blocker");
-    });
+test("showBlockingStatus() - it clears the warning once blocking is active again", async () => {
+    const action = createFakeAction();
+    await showBlockingStatus(action, false);
+    await showBlockingStatus(action, true);
+    assert.equal(action.state.text, "");
+    assert.equal(action.state.title, "IP Blocker");
+});
 
-    test("does not throw if the badge cannot be set", async () => {
-        await assert.doesNotReject(showBlockingStatus(createFakeAction({ failing: ["text", "title", "color"] }), false));
-    });
+test("showBlockingStatus() - it does not throw if the badge cannot be set", async () => {
+    await assert.doesNotReject(showBlockingStatus(createFakeAction({ failing: ["text", "title", "color"] }), false));
 });
