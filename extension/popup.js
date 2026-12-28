@@ -64,8 +64,11 @@ function allowedIpRow({ id, ip }) {
     // is stored now, whatever the address has been edited to.
     deleteBtn.addEventListener("click", async () => {
         const result = await removeAllowedIp(dnr, id);
-        if (result.ok) await renderAllowedIps();
-        else showRowError(result.error);
+        if (result.ok) {
+            await renderAllowedIps();
+        } else {
+            showRowError(result.error);
+        }
     });
 
     editBtn.addEventListener("click", () => {
@@ -77,8 +80,11 @@ function allowedIpRow({ id, ip }) {
 
     saveBtn.addEventListener("click", async () => {
         const result = await updateAllowedIp(dnr, id, input.value.trim());
-        if (result.ok || result.error === ERROR.MISSING) await renderAllowedIps();
-        else showRowError(result.error);
+        if (result.ok || result.error === ERROR.MISSING) {
+            await renderAllowedIps();
+        } else {
+            showRowError(result.error);
+        }
     });
 
     row.append(input, deleteBtn, editBtn, saveBtn);
@@ -125,7 +131,9 @@ newIpInput.addEventListener("input", () => {
 privateIpCheckbox.addEventListener("change", async () => {
     errorMessage.textContent = "";
     const result = await setPrivateAllowed(dnr, privateIpCheckbox.checked);
-    if (!result.ok) errorMessage.textContent = ERROR_TEXT[result.error];
+    if (!result.ok) {
+        errorMessage.textContent = ERROR_TEXT[result.error];
+    }
     // Always show what is really stored, even if the change failed.
     await renderPrivateCheckbox();
 });

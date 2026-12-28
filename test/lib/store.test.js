@@ -261,7 +261,9 @@ test("removeAllowedIp() - it removes the current address after it has been edite
 test("removeAllowedIp() - it never removes a rule that is not on the allow list", async () => {
     await setPrivateAllowed(dnr, true);
     const before = stored();
-    for (const rule of before) assert.deepEqual(await removeAllowedIp(dnr, rule.id), { ok: true });
+    for (const rule of before) {
+        assert.deepEqual(await removeAllowedIp(dnr, rule.id), { ok: true });
+    }
     assert.deepEqual(stored(), before);
 });
 

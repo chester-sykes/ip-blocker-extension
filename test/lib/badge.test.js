@@ -14,7 +14,9 @@ function createFakeAction({ failing = [] } = {}) {
     const set = (key) => async (details) => {
         const delay = { color: 10, text: 5, title: 0 }[key];
         await new Promise((resolve) => setTimeout(resolve, delay));
-        if (failing.includes(key)) throw new Error("simulated chrome.action failure");
+        if (failing.includes(key)) {
+            throw new Error("simulated chrome.action failure");
+        }
         state[key] = details[key];
         order.push(key);
     };

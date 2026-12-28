@@ -21,10 +21,14 @@ import {
 import { applyUpdate, byId, decide, legacyRules } from "../helpers.js";
 
 const assertBlocked = (rules, urls) => {
-    for (const url of urls) assert.equal(decide(rules, url), ACTION.BLOCK, `expected BLOCK for ${url}`);
+    for (const url of urls) {
+        assert.equal(decide(rules, url), ACTION.BLOCK, `expected BLOCK for ${url}`);
+    }
 };
 const assertAllowed = (rules, urls) => {
-    for (const url of urls) assert.equal(decide(rules, url), ACTION.ALLOW, `expected ALLOW for ${url}`);
+    for (const url of urls) {
+        assert.equal(decide(rules, url), ACTION.ALLOW, `expected ALLOW for ${url}`);
+    }
 };
 
 // The rule as it would be stored if its pattern had been built differently.
@@ -237,7 +241,9 @@ test("isValidIpv4() - it accepts dotted-quad addresses", () => {
         "a private address": "192.168.1.1",
         "the highest address": "255.255.255.255",
     };
-    for (const [name, ip] of Object.entries(cases)) assert.equal(isValidIpv4(ip), true, name);
+    for (const [name, ip] of Object.entries(cases)) {
+        assert.equal(isValidIpv4(ip), true, name);
+    }
 });
 
 test("isValidIpv4() - it accepts 0 to 255 in every position and nothing above", () => {
@@ -281,7 +287,9 @@ test("isValidIpv4() - it rejects everything else", () => {
         "an object": {},
         "an array holding an address": ["1.2.3.4"],
     };
-    for (const [name, ip] of Object.entries(cases)) assert.equal(isValidIpv4(ip), false, name);
+    for (const [name, ip] of Object.entries(cases)) {
+        assert.equal(isValidIpv4(ip), false, name);
+    }
 });
 
 test("isValidIpv4() - it rejects leading zeros, which Chrome would read as a different address", () => {
@@ -291,7 +299,9 @@ test("isValidIpv4() - it rejects leading zeros, which Chrome would read as a dif
         "a last part": "1.2.3.04",
         "a doubled zero": "00.0.0.0",
     };
-    for (const [name, ip] of Object.entries(cases)) assert.equal(isValidIpv4(ip), false, name);
+    for (const [name, ip] of Object.entries(cases)) {
+        assert.equal(isValidIpv4(ip), false, name);
+    }
 });
 
 test("ipFromUserRule() - it recovers the IP from a rule built by userAllowRule", () => {
@@ -300,7 +310,9 @@ test("ipFromUserRule() - it recovers the IP from a rule built by userAllowRule",
         "a public address": "8.8.8.8",
         "the highest address": "255.255.255.255",
     };
-    for (const [name, ip] of Object.entries(cases)) assert.equal(ipFromUserRule(userAllowRule(40, ip)), ip, name);
+    for (const [name, ip] of Object.entries(cases)) {
+        assert.equal(ipFromUserRule(userAllowRule(40, ip)), ip, name);
+    }
 });
 
 test("ipFromUserRule() - it recovers the IP from a version 1.0.0 rule", () => {

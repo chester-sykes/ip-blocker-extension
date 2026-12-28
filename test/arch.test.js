@@ -97,6 +97,19 @@ it("spells each fixed value once, in the constant that owns it", () => {
     assert.deepEqual(strays, []);
 });
 
+it("puts braces around the body of every if, else, for and while", () => {
+    const scripts = everyFile.filter((path) => path.endsWith(".js"));
+    const unbraced = /^\s*(?:\} )?(?:(?:else )?if \(|for \(|while \(|else\b).*[;)]$/;
+    const found = scripts.flatMap((path) =>
+        withoutComments(read(path))
+            .split("\n")
+            .filter((line) => unbraced.test(line))
+            .map((line) => `${path}: ${line.trim()}`),
+    );
+    assert.notEqual(scripts.length, 0);
+    assert.deepEqual(found, []);
+});
+
 it("has a test file for every file in lib/", () => {
     assert.deepEqual(libFiles.filter((path) => !testFiles.some((testFile) => libFor(testFile) === path)), []);
 });

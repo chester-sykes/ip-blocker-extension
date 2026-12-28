@@ -73,8 +73,12 @@ export function decide(rules, rawUrl, resourceType = RESOURCE_TYPE.MAIN_FRAME) {
         if (typeof regexFilter !== "string") {
             throw new Error(`rule ${rule.id} has no regexFilter`);
         }
-        if (resourceTypes && !resourceTypes.includes(resourceType)) continue;
-        if (!new RegExp(regexFilter, "i").test(url)) continue;
+        if (resourceTypes && !resourceTypes.includes(resourceType)) {
+            continue;
+        }
+        if (!new RegExp(regexFilter, "i").test(url)) {
+            continue;
+        }
 
         const isAllow = rule.action.type !== ACTION.BLOCK;
         if (

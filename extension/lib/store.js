@@ -96,7 +96,9 @@ function userEntries(rules) {
 export function syncRules(dnr) {
     return serial(async () => {
         const plan = planSync(await dnr.getDynamicRules());
-        if (plan !== null) await dnr.updateDynamicRules(plan);
+        if (plan !== null) {
+            await dnr.updateDynamicRules(plan);
+        }
     });
 }
 
@@ -145,7 +147,9 @@ export async function listAllowedIps(dnr) {
  */
 export function addAllowedIp(dnr, ip) {
     return change(async () => {
-        if (!isValidIpv4(ip)) return { ok: false, error: ERROR.INVALID };
+        if (!isValidIpv4(ip)) {
+            return { ok: false, error: ERROR.INVALID };
+        }
 
         const rules = await dnr.getDynamicRules();
         if (userEntries(rules).some((entry) => entry.ip === ip)) {
@@ -168,10 +172,14 @@ export function addAllowedIp(dnr, ip) {
  */
 export function updateAllowedIp(dnr, id, ip) {
     return change(async () => {
-        if (!isValidIpv4(ip)) return { ok: false, error: ERROR.INVALID };
+        if (!isValidIpv4(ip)) {
+            return { ok: false, error: ERROR.INVALID };
+        }
 
         const entries = userEntries(await dnr.getDynamicRules());
-        if (!entries.some((entry) => entry.id === id)) return { ok: false, error: ERROR.MISSING };
+        if (!entries.some((entry) => entry.id === id)) {
+            return { ok: false, error: ERROR.MISSING };
+        }
         if (entries.some((entry) => entry.ip === ip && entry.id !== id)) {
             return { ok: false, error: ERROR.DUPLICATE };
         }
@@ -190,7 +198,9 @@ export function removeAllowedIp(dnr, id) {
     return change(async () => {
         const entries = userEntries(await dnr.getDynamicRules());
         // Only ever remove the user's own allow rules, never a block rule.
-        if (!entries.some((entry) => entry.id === id)) return { ok: true };
+        if (!entries.some((entry) => entry.id === id)) {
+            return { ok: true };
+        }
 
         await dnr.updateDynamicRules({ removeRuleIds: [id] });
         return { ok: true };

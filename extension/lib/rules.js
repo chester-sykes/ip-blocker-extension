@@ -114,7 +114,9 @@ export function privateAllowRule() {
  * @throws {TypeError} if ip is not a valid IPv4 address
  */
 export function userAllowRule(id, ip) {
-    if (!isValidIpv4(ip)) throw new TypeError(`not a valid IPv4 address: ${ip}`);
+    if (!isValidIpv4(ip)) {
+        throw new TypeError(`not a valid IPv4 address: ${ip}`);
+    }
     return rule(id, PRIORITY.USER, ACTION.ALLOW, HOST_START + ip.replaceAll(".", String.raw`\.`) + HOST_END);
 }
 
@@ -139,7 +141,9 @@ export function ipFromUserRule(candidate) {
     let ip = null;
     if (typeof regexFilter === "string") {
         const found = regexFilter.match(ESCAPED_IPV4) ?? [];
-        if (found.length === 1) ip = found[0].replaceAll(String.raw`\.`, ".");
+        if (found.length === 1) {
+            ip = found[0].replaceAll(String.raw`\.`, ".");
+        }
     } else if (typeof urlFilter === "string") {
         ip = urlFilter;
     }
@@ -155,7 +159,9 @@ export function ipFromUserRule(candidate) {
 export function nextUserRuleId(existingIds) {
     const taken = new Set(existingIds);
     let id = FIRST_USER_RULE_ID;
-    while (taken.has(id)) id++;
+    while (taken.has(id)) {
+        id++;
+    }
     return id;
 }
 
@@ -236,7 +242,9 @@ export function isBlockingInstalled(rules) {
  * @returns {boolean}
  */
 export function isPrivateEnabled(rules) {
-    if (rules.some(isCurrentPrivateRule)) return true;
+    if (rules.some(isCurrentPrivateRule)) {
+        return true;
+    }
 
     const legacy = new Set(rules.filter(isLegacyPrivateRule).map((r) => r.condition?.urlFilter));
     return LEGACY_PRIVATE_FILTERS.every((filter) => legacy.has(filter));
@@ -267,13 +275,17 @@ export function planSync(existingRules) {
     const userRules = [];
     for (const existing of existingRules) {
         const ip = ipFromUserRule(existing);
-        if (ip === null || seen.has(ip)) continue;
+        if (ip === null || seen.has(ip)) {
+            continue;
+        }
         seen.add(ip);
         userRules.push(userAllowRule(existing.id, ip));
     }
 
     const desired = [...blockRules(), ...(privateEnabled ? [privateAllowRule()] : []), ...userRules];
-    if (fingerprint(desired) === fingerprint(existingRules)) return null;
+    if (fingerprint(desired) === fingerprint(existingRules)) {
+        return null;
+    }
 
     return { removeRuleIds: existingRules.map((r) => r.id), addRules: desired };
 }

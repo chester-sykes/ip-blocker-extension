@@ -21,7 +21,9 @@ it("points only to files that exist", () => {
         ...Object.values(manifest.icons),
         ...Object.values(manifest.action.default_icon),
     ];
-    for (const file of files) assert.ok(existsSync(new URL(file, root)), file);
+    for (const file of files) {
+        assert.ok(existsSync(new URL(file, root)), file);
+    }
 });
 
 it("loads the service worker as a module", () => {
