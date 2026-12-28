@@ -47,6 +47,7 @@ Conventions (`test/arch.test.js` checks the ones that can be checked mechanicall
 - The body of every `if`, `else`, `for` and `while` goes in braces on its own lines, even when it is a single statement.
 - Code is spaced out for reading, not packed to save lines. Lines that belong to one step stay together, with a blank line between steps. A statement that spans several lines (an `if`, a loop, a `try`, a multi-line call) has a blank line before and after it, and so does a closing `return` that follows two or more lines.
 - A comment above a function, constant, test or any other top-level code is a doc block (`/** ... */`). `//` is kept for a comment inside a body, on the line above a statement or at the end of one.
+- A regular expression is used only when plain string code cannot do the job clearly, or when it is much faster.
 - Every regular expression has a comment saying in plain words what it matches, piece by piece when it is not obvious. A pattern used inline gets a name first.
 - Fixed values such as action types and error codes are spelled once in the shipped code, in a frozen constant, and used through it everywhere else.
 - `extension/lib/` never touches `chrome.*` or the DOM, and nothing builds HTML from strings.
