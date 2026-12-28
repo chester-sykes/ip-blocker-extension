@@ -10,10 +10,8 @@ The extension allows you to enable private IP addresses and to add IPv4 addresse
 - Not blocked: requests a page makes in the background (images, scripts, iframes, fetches) to an IP address. The extension only guards the page you navigate to.
 - The extension cannot control what Chrome does before a navigation starts, such as address bar suggestions or preloading. If that matters to you, turn off "Preload pages" in Chrome's settings.
 
-## Upgrading from 1.0.0
-Your allow list and private IP setting are kept. Allow list entries written with leading zeros (such as `010.0.0.1`) are removed, because they never matched the address they appeared to; add them again without the zeros.
-
-The full list of changes in each version is in [CHANGELOG.md](CHANGELOG.md).
+## Changes
+The changes in each version, and anything to know when upgrading, are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Development
 Everything Chrome is given lives in `extension/`: that folder is what you choose with "Load unpacked" on `chrome://extensions`, and what goes into the Web Store zip. The tests, this README and the workflow stay outside it. There is no build step, so the files in `extension/` are exactly the files Chrome runs.
