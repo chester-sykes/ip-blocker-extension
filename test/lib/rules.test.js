@@ -32,16 +32,22 @@ const assertAllowed = (rules, urls) => {
     }
 };
 
-// The rule as it would be stored if its pattern had been built differently.
+/**
+ * The rule as it would be stored if its pattern had been built differently.
+ */
 const withPattern = (rule, regexFilter) => ({ ...rule, condition: { ...rule.condition, regexFilter } });
 
-// The rules that would be stored once a sync plan has been applied, in id order.
+/**
+ * The rules that would be stored once a sync plan has been applied, in id order.
+ */
 const afterSync = (rules) => {
     const plan = planSync(rules);
     return byId(plan === null ? rules : applyUpdate(rules, plan));
 };
 
-// The one place the stored values of the fixed sets are written out by hand.
+/**
+ * The one place the stored values of the fixed sets are written out by hand.
+ */
 it("keeps the action and resource type values that Chrome expects", () => {
     assert.deepEqual({ ...ACTION }, { BLOCK: "block", ALLOW: "allow" });
     assert.deepEqual({ ...RESOURCE_TYPE }, { MAIN_FRAME: "main_frame" });
@@ -379,7 +385,9 @@ test("nextUserRuleId() - it uses the lowest free id", () => {
     assert.equal(nextUserRuleId([f + 1]), f);
 });
 
-// Stored rules from earlier versions depend on these exact numbers.
+/**
+ * Stored rules from earlier versions depend on these exact numbers.
+ */
 it("keeps the reserved ids and priorities that stored rules depend on", () => {
     assert.deepEqual({ ...RULE_ID }, { BLOCK_IPV4: 1, BLOCK_IPV6: 2, ALLOW_PRIVATE: 3 });
     assert.deepEqual({ ...PRIORITY }, { BLOCK: 1, PRIVATE: 2, USER: 3 });
@@ -411,11 +419,13 @@ test("blockRules(), privateAllowRule() & userAllowRule() - they build rules with
     });
 });
 
-// These strings are saved in every user's browser. If one has to change,
-// check that planSync still recognises rules saved with the old text
-// (see "upgrades rules saved with an earlier pattern") before updating it,
-// and that chrome.declarativeNetRequest.isRegexSupported accepts the new one:
-// no test here can measure Chrome's limit on the size of a compiled pattern.
+/**
+ * These strings are saved in every user's browser. If one has to change,
+ * check that planSync still recognises rules saved with the old text
+ * (see "upgrades rules saved with an earlier pattern") before updating it,
+ * and that chrome.declarativeNetRequest.isRegexSupported accepts the new one:
+ * no test here can measure Chrome's limit on the size of a compiled pattern.
+ */
 test("blockRules(), privateAllowRule() & userAllowRule() - they build exactly the pattern text that earlier versions saved", () => {
     const start = String.raw`^[a-z][a-z0-9+.-]*://(?:[^/?#]*@)?`;
     const end = String.raw`(?::\d*)?(?:[/?#]|$)`;

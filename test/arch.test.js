@@ -32,8 +32,10 @@ function textFilesUnder(folder = "") {
 
 const read = (path) => readFileSync(join(root, path), "utf8");
 
-// Drops comment lines and trailing comments. It works line by line, so that
-// a "/*" inside a string cannot hide the code that follows it.
+/**
+ * Drops comment lines and trailing comments. It works line by line, so that
+ * a "/*" inside a string cannot hide the code that follows it.
+ */
 const withoutComments = (source) =>
     source
         .split(/\r?\n/)
@@ -42,22 +44,31 @@ const withoutComments = (source) =>
         .join("\n");
 
 const everyFile = textFilesUnder();
-// Everything Chrome is given lives in extension/, and nothing else does.
+
+/**
+ * Everything Chrome is given lives in extension/, and nothing else does.
+ */
 const shippedFiles = everyFile.filter((path) => /^extension\/.+\.js$/.test(path));
 const libFiles = shippedFiles.filter((path) => /^extension\/lib\/[^/]+\.js$/.test(path));
 const testFiles = everyFile.filter((path) => /^test\/.+\.test\.js$/.test(path));
 
-// test/ mirrors extension/: test/lib/rules.test.js is the test for extension/lib/rules.js.
+/**
+ * test/ mirrors extension/: test/lib/rules.test.js is the test for extension/lib/rules.js.
+ */
 const libFor = (testFile) => testFile.replace(/^test\/(.+)\.test\.js$/, "extension/$1.js");
 
-// The title of every test(...) call, however it is quoted or indented, and
-// including variants such as test.skip(...).
+/**
+ * The title of every test(...) call, however it is quoted or indented, and
+ * including variants such as test.skip(...).
+ */
 const testTitles = (source) =>
     [...source.matchAll(/^\s*test(?:\.\w+)?\(\s*(["'`])((?:\\.|(?!\1)[^\\])*)\1/gm)].map((match) => match[2]);
 
 const functionsNamedIn = (title) => [...title.split(" - ")[0].matchAll(/([A-Za-z_$][\w$]*)\(\)/g)].map((m) => m[1]);
 
-// The constants that own the fixed values, and the file each one lives in.
+/**
+ * The constants that own the fixed values, and the file each one lives in.
+ */
 const OWNERS = { "extension/lib/rules.js": ["ACTION", "RESOURCE_TYPE"], "extension/lib/store.js": ["ERROR"] };
 
 it("uses no em dashes in any file", () => {
@@ -116,6 +127,20 @@ it("puts braces around the body of every if, else, for and while", () => {
             .split("\n")
             .filter((line) => unbraced.test(line))
             .map((line) => `${path}: ${line.trim()}`),
+    );
+
+    assert.notEqual(scripts.length, 0);
+    assert.deepEqual(found, []);
+});
+
+it("writes a comment above top-level code as a doc block, not as // lines", () => {
+    const scripts = everyFile.filter((path) => path.endsWith(".js"));
+
+    const found = scripts.flatMap((path) =>
+        read(path)
+            .split(/\r?\n/)
+            .filter((line) => line.startsWith("//"))
+            .map((line) => `${path}: ${line}`),
     );
 
     assert.notEqual(scripts.length, 0);

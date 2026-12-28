@@ -40,9 +40,12 @@ import {
 
 export const ERROR = Object.freeze({ INVALID: "invalid", DUPLICATE: "duplicate", MISSING: "missing", FAILED: "failed" });
 
-// Changes are run one at a time. Each one reads the rules and then writes, so
-// two overlapping changes could otherwise pick the same rule id.
-/** @type {Promise<unknown>} */
+/**
+ * Changes are run one at a time. Each one reads the rules and then writes, so
+ * two overlapping changes could otherwise pick the same rule id.
+ *
+ * @type {Promise<unknown>}
+ */
 let queue = Promise.resolve();
 
 /**

@@ -100,8 +100,10 @@ function allowedIpRow({ id, ip }) {
     return li;
 }
 
-// The render functions show what is really stored. If the stored rules
-// cannot be read they say so, rather than leaving a stale or empty popup.
+/**
+ * The render functions show what is really stored. If the stored rules
+ * cannot be read they say so, rather than leaving a stale or empty popup.
+ */
 async function renderAllowedIps() {
     try {
         const entries = await listAllowedIps(dnr);

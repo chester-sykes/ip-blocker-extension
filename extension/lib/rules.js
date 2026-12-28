@@ -29,32 +29,44 @@ export const RESOURCE_TYPE = Object.freeze({ MAIN_FRAME: "main_frame" });
 
 export const PRIORITY = Object.freeze({ BLOCK: 1, PRIVATE: 2, USER: 3 });
 
-// Ids 1-28 are reserved for the extension's own rules: version 1.0.0 used all
-// of them, and its stored rules are still upgraded in place. Addresses added
-// by the user start at 29.
+/**
+ * Ids 1-28 are reserved for the extension's own rules: version 1.0.0 used all
+ * of them, and its stored rules are still upgraded in place. Addresses added
+ * by the user start at 29.
+ */
 export const RULE_ID = Object.freeze({ BLOCK_IPV4: 1, BLOCK_IPV6: 2, ALLOW_PRIVATE: 3 });
 export const FIRST_USER_RULE_ID = 29;
 
-// The pattern text below is saved in each user's browser. Stored rules are
-// recognised by their id, priority and action, not by this exact text (see
-// ipFromUserRule and isCurrentPrivateRule), so the text can change between
-// versions without anyone losing their settings.
+/**
+ * The pattern text below is saved in each user's browser. Stored rules are
+ * recognised by their id, priority and action, not by this exact text (see
+ * ipFromUserRule and isCurrentPrivateRule), so the text can change between
+ * versions without anyone losing their settings.
+ */
 
-// "scheme://" followed by optional userinfo ("user:pass@"). Userinfo cannot
-// contain "/", "?" or "#", so this never reaches past the host.
+/**
+ * "scheme://" followed by optional userinfo ("user:pass@"). Userinfo cannot
+ * contain "/", "?" or "#", so this never reaches past the host.
+ */
 const HOST_START = String.raw`^[a-z][a-z0-9+.-]*://(?:[^/?#]*@)?`;
-// After the host: an optional port, then the path, query, fragment or the end.
+
+/**
+ * After the host: an optional port, then the path, query, fragment or the end.
+ */
 const HOST_END = String.raw`(?::\d*)?(?:[/?#]|$)`;
 
 const OCTET = String.raw`\d{1,3}`;
 const ANY_IPV4 = String.raw`(?:${OCTET}\.){3}${OCTET}`;
-// The RFC 1918 ranges: 10/8, 172.16/12 and 192.168/16.
-//
-// Chrome refuses any regexFilter whose compiled form is larger than 2KB, and
-// a refused rule would stop every rule from being installed. Repetition
-// counts such as \d{1,3} are costly, so this pattern uses \d+ and shares the
-// last two octets between the ranges. Measured with RE2 it needs about 70%
-// of the limit, which leaves headroom. Measure again before adding a range.
+
+/**
+ * The RFC 1918 ranges: 10/8, 172.16/12 and 192.168/16.
+ *
+ * Chrome refuses any regexFilter whose compiled form is larger than 2KB, and
+ * a refused rule would stop every rule from being installed. Repetition
+ * counts such as \d{1,3} are costly, so this pattern uses \d+ and shares the
+ * last two octets between the ranges. Measured with RE2 it needs about 70%
+ * of the limit, which leaves headroom. Measure again before adding a range.
+ */
 const PRIVATE_IPV4 = String.raw`(?:10\.\d+|172\.(?:1[6-9]|2\d|3[01])|192\.168)\.\d+\.\d+`;
 
 const STRICT_IPV4 = /^(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]\d|\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]\d|\d)$/;
@@ -123,8 +135,10 @@ export function userAllowRule(id, ip) {
     return rule(id, PRIORITY.USER, ACTION.ALLOW, HOST_START + ip.replaceAll(".", String.raw`\.`) + HOST_END);
 }
 
-// One dotted-quad address written the way a pattern writes it ("8\.8\.8\.8"),
-// not part of a longer run of digits or dots.
+/**
+ * One dotted-quad address written the way a pattern writes it ("8\.8\.8\.8"),
+ * not part of a longer run of digits or dots.
+ */
 const ESCAPED_IPV4 = /(?<![\d.])(?:\d{1,3}\\\.){3}\d{1,3}(?![\d\\])/g;
 
 /**
@@ -196,7 +210,9 @@ function fingerprint(rules) {
     );
 }
 
-// The private-range patterns that version 1.0.0 stored, one rule each.
+/**
+ * The private-range patterns that version 1.0.0 stored, one rule each.
+ */
 const LEGACY_PRIVATE_FILTERS = Object.freeze([
     "*://10.*.*.*",
     "*://192.168.*.*",

@@ -3,12 +3,14 @@ import assert from "node:assert/strict";
 
 import { showBlockingStatus } from "../../extension/lib/badge.js";
 
-// Stand-in for chrome.action that remembers what was last set. Nothing is
-// set to begin with, so a test cannot pass without the code under test.
-// `failing` lists the settings ("text", "title", "color") that reject.
-// Like the real API, each setting takes effect a little later. The earlier a
-// setting is applied the slower it is here, so the order, and everything
-// being in place on return, only hold if each call is awaited.
+/**
+ * Stand-in for chrome.action that remembers what was last set. Nothing is
+ * set to begin with, so a test cannot pass without the code under test.
+ * `failing` lists the settings ("text", "title", "color") that reject.
+ * Like the real API, each setting takes effect a little later. The earlier a
+ * setting is applied the slower it is here, so the order, and everything
+ * being in place on return, only hold if each call is awaited.
+ */
 function createFakeAction({ failing = [] } = {}) {
     const state = { text: undefined, title: undefined, color: undefined };
     const order = [];

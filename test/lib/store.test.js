@@ -30,7 +30,9 @@ import { byId, createFakeDnr, legacyRules } from "../helpers.js";
 
 let dnr;
 
-// The rules now stored, in id order.
+/**
+ * The rules now stored, in id order.
+ */
 const stored = () => byId(dnr.snapshot());
 
 beforeEach(async () => {
@@ -38,7 +40,9 @@ beforeEach(async () => {
     await syncRules(dnr);
 });
 
-// The one place the error codes are written out by hand.
+/**
+ * The one place the error codes are written out by hand.
+ */
 it("keeps the error codes the popup has messages for", () => {
     assert.deepEqual({ ...ERROR }, { INVALID: "invalid", DUPLICATE: "duplicate", MISSING: "missing", FAILED: "failed" });
 });

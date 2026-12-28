@@ -5,15 +5,21 @@
 
 import { ACTION, RESOURCE_TYPE } from "../extension/lib/rules.js";
 
-// The given rules in id order.
+/**
+ * The given rules in id order.
+ */
 export const byId = (rules) => [...rules].sort((a, b) => a.id - b.id);
 
-// The action types this extension has ever stored. Chrome knows others, but
-// they need extra fields, so a rule using one here would be a mistake.
+/**
+ * The action types this extension has ever stored. Chrome knows others, but
+ * they need extra fields, so a rule using one here would be a mistake.
+ */
 const KNOWN_ACTIONS = ["block", "allow", "allowAllRequests"];
 
-// Throws for a rule Chrome would refuse to store. Chrome checks more than
-// this; these are the mistakes a change to the rule builders could make.
+/**
+ * Throws for a rule Chrome would refuse to store. Chrome checks more than
+ * this; these are the mistakes a change to the rule builders could make.
+ */
 function assertStorable(rule) {
     const { regexFilter, urlFilter, resourceTypes } = rule.condition ?? {};
 
@@ -46,8 +52,10 @@ function assertStorable(rule) {
     }
 }
 
-// The rules that result from an update, applied the way Chrome applies it:
-// removals first, then additions, and one bad or repeated rule fails the lot.
+/**
+ * The rules that result from an update, applied the way Chrome applies it:
+ * removals first, then additions, and one bad or repeated rule fails the lot.
+ */
 export function applyUpdate(rules, { removeRuleIds = [], addRules = [] } = {}) {
     const next = rules.filter((rule) => !removeRuleIds.includes(rule.id));
 
@@ -64,8 +72,10 @@ export function applyUpdate(rules, { removeRuleIds = [], addRules = [] } = {}) {
     return next;
 }
 
-// Mimics the parts of chrome.declarativeNetRequest the extension uses.
-// Calls resolve asynchronously so that races between callers can show up.
+/**
+ * Mimics the parts of chrome.declarativeNetRequest the extension uses.
+ * Calls resolve asynchronously so that races between callers can show up.
+ */
 export function createFakeDnr(initialRules = []) {
     let rules = structuredClone(initialRules);
     const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -98,21 +108,25 @@ export function createFakeDnr(initialRules = []) {
             this.updateCount++;
         },
 
-        // Synchronous peek for assertions.
+        /**
+         * Synchronous peek for assertions.
+         */
         snapshot() {
             return structuredClone(rules);
         },
     };
 }
 
-// Decides the outcome for a request the way declarativeNetRequest does:
-// the highest priority matching rule wins, and allow beats block on a tie.
-// Only regexFilter rules are understood; anything else is a test failure.
-// A rule with no resourceTypes applies to everything except a top-level
-// navigation, which is how Chrome reads it.
-// The URL is normalised first, as Chrome does before it matches any rule, so
-// alternative spellings of an address (hex, octal, a single number) count.
-// Returns ACTION.ALLOW or ACTION.BLOCK.
+/**
+ * Decides the outcome for a request the way declarativeNetRequest does:
+ * the highest priority matching rule wins, and allow beats block on a tie.
+ * Only regexFilter rules are understood; anything else is a test failure.
+ * A rule with no resourceTypes applies to everything except a top-level
+ * navigation, which is how Chrome reads it.
+ * The URL is normalised first, as Chrome does before it matches any rule, so
+ * alternative spellings of an address (hex, octal, a single number) count.
+ * Returns ACTION.ALLOW or ACTION.BLOCK.
+ */
 export function decide(rules, rawUrl, resourceType = RESOURCE_TYPE.MAIN_FRAME) {
     const url = new URL(rawUrl).href;
     let winner = null;
@@ -150,11 +164,13 @@ export function decide(rules, rawUrl, resourceType = RESOURCE_TYPE.MAIN_FRAME) {
     return winner === null || winner.isAllow ? ACTION.ALLOW : ACTION.BLOCK;
 }
 
-// The dynamic rules exactly as version 1.0.0 of the extension created them.
-// The values are written out by hand on purpose: this is the record of what
-// that version stored, independent of the constants the current code uses.
-// `allowedIps` are given ids 29, 30, ... in order; `userRules` lets a test
-// choose the ids itself, as { id, ip } pairs.
+/**
+ * The dynamic rules exactly as version 1.0.0 of the extension created them.
+ * The values are written out by hand on purpose: this is the record of what
+ * that version stored, independent of the constants the current code uses.
+ * `allowedIps` are given ids 29, 30, ... in order; `userRules` lets a test
+ * choose the ids itself, as { id, ip } pairs.
+ */
 export function legacyRules({ privateEnabled = false, allowedIps = [], userRules = [] } = {}) {
     const privatePatterns = [
         "*://10.*.*.*",
