@@ -2,15 +2,6 @@
 // visible without opening the popup. `action` is chrome.action, passed in so
 // this can be tested without a browser.
 
-/**
- * The parts of chrome.action this file uses.
- *
- * @typedef {object} ToolbarAction
- * @property {(details: { color: string }) => Promise<void>} setBadgeBackgroundColor
- * @property {(details: { text: string }) => Promise<void>} setBadgeText
- * @property {(details: { title: string }) => Promise<void>} setTitle
- */
-
 const TITLE = "IP Blocker";
 
 /**
@@ -28,7 +19,10 @@ async function apply(setting) {
 }
 
 /**
- * @param {ToolbarAction} action
+ * @param {object} action the parts of chrome.action this function uses
+ * @param {(details: { color: string }) => Promise<void>} action.setBadgeBackgroundColor
+ * @param {(details: { text: string }) => Promise<void>} action.setBadgeText
+ * @param {(details: { title: string }) => Promise<void>} action.setTitle
  * @param {boolean} active whether the blocking rules are in place
  * @returns {Promise<void>}
  */
