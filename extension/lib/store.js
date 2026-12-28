@@ -3,6 +3,17 @@
  * API is passed in (`dnr`) so the same code runs against the real
  * chrome.declarativeNetRequest and against a fake in the tests.
  *
+ * Chrome's list of dynamic rules is the only thing the extension stores, so
+ * "the rules" in this file means everything in that list, not only the rules
+ * that block:
+ * - two block rules, which are always there
+ * - one rule that allows the private ranges, there only while "Enable
+ *   private IPs" is ticked
+ * - one allow rule for each address on the user's allow list
+ *
+ * There is no separate saved allow list or setting. Adding an address adds a
+ * rule, and the popup shows the allow list by reading the rules back.
+ *
  * The functions that change the allow list or the private IP setting resolve
  * to a result and do not reject, so the popup can always show what happened.
  * ensureBlocking and isBlockingActive never reject either. syncRules,
