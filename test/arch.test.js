@@ -96,20 +96,14 @@ const testFiles = everyFile.filter((path) => path.startsWith(TEST_FOLDER) && pat
 const libFor = (testFile) => `extension/${testFile.slice(TEST_FOLDER.length, -TEST_SUFFIX.length)}.js`;
 
 /**
- * The start of a test(...) call up to the end of its title, with the title
- * captured. Variants such as test.skip(...) count, and so does any kind of
- * quote.
- *
- * In `test("isValidIpv4() - it accepts zero", () => {` it matches
- * `test("isValidIpv4() - it accepts zero"` and captures the text in the quotes.
+ * Matches the start of a test(...) call up to the end of its title, and
+ * captures the title. Variants such as test.skip(...) count, and so does any
+ * kind of quote.
  */
 const TEST_CALL = /^\s*test(?:\.\w+)?\(\s*(["'`])((?:\\.|(?!\1)[^\\])*)\1/gm;
 
 /**
- * A function name followed by "()", with the name captured.
- *
- * In "addAllowedIp() & removeAllowedIp()" it finds "addAllowedIp" and
- * "removeAllowedIp".
+ * Matches a function name followed by "()", and captures the name.
  */
 const NAMED_FUNCTION = /([A-Za-z_$][\w$]*)\(\)/g;
 
@@ -138,8 +132,8 @@ it("uses no em dashes in any file", () => {
 it("keeps lib/ free of browser globals, so it can be tested without a browser", () => {
     assert.notEqual(libFiles.length, 0);
 
-    // One of the browser's global names as a whole word. Matches "chrome" in
-    // "chrome.action", but not "windowed".
+    // Matches chrome, document, window or navigator as a whole word, not as
+    // part of a longer name.
     const browserGlobal = /\b(?:chrome|document|window|navigator)\b/;
 
     for (const path of libFiles) {
@@ -150,8 +144,8 @@ it("keeps lib/ free of browser globals, so it can be tested without a browser", 
 it("never builds HTML from strings or evaluates code", () => {
     assert.notEqual(shippedFiles.length, 0);
 
-    // Any way of building HTML from a string or running a string as code.
-    // Matches "element.innerHTML", "eval(" and "new Function".
+    // Matches any way of building HTML from a string or running a string as
+    // code: the innerHTML family, document.write, eval and new Function.
     const unsafe = /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function\b/;
 
     for (const path of shippedFiles) {
@@ -160,16 +154,16 @@ it("never builds HTML from strings or evaluates code", () => {
 });
 
 it("spells each fixed value once, in the constant that owns it", () => {
-    // One of the fixed values with a quote of any kind on each side. Matches
-    // "block" and 'missing' written with their quotes, but not "blocked".
+    // Matches one of the fixed values as a whole string, with a quote of any
+    // kind on each side.
     const fixedValue = /["'`](?:block|allow|allowAllRequests|main_frame|invalid|duplicate|missing|failed)["'`]/;
 
     const strays = shippedFiles.flatMap((path) => {
         let source = withoutComments(read(path));
 
         for (const name of OWNERS[path] ?? []) {
-            // The whole statement that defines the constant. For ACTION it matches
-            // `export const ACTION = Object.freeze({ BLOCK: "block", ALLOW: "allow" });`.
+            // Matches the whole statement that defines the constant, from
+            // "export const" to the end of its Object.freeze({ ... }) call.
             const definition = new RegExp(String.raw`^export const ${name} = Object\.freeze\(\{[^}]*\}\);`, "gm");
             assert.equal((source.match(definition) ?? []).length, 1, `${path} should define ${name} exactly once`);
             source = source.replace(definition, "");
@@ -186,8 +180,8 @@ it("spells each fixed value once, in the constant that owns it", () => {
 
 it("puts braces around the body of every if, else, for and while", () => {
     const scripts = everyFile.filter((path) => path.endsWith(".js"));
-    // An if, else, for or while whose body is not in braces. Matches
-    // `if (!ok) return;` and `else save();`, but not `if (!ok) {`.
+    // Matches an if, else, for or while line whose body is not in braces: the
+    // line ends with a statement or a closing bracket, not an opening brace.
     const unbraced = /^\s*(?:\} )?(?:(?:else )?if \(|for \(|while \(|else\b).*[;)]$/;
 
     const found = scripts.flatMap((path) =>
@@ -218,16 +212,15 @@ it("has a test file for every file in lib/", () => {
 });
 
 it("uses no describe or suite blocks in tests", () => {
-    // A call to describe or suite, including variants. Matches `describe(` and
-    // `describe.skip(`, but not `described(`.
+    // Matches a call to describe or suite, including variants such as
+    // describe.skip.
     const grouping = /\b(?:describe|suite)(?:\.\w+)?\(/;
     assert.deepEqual(testFiles.filter((path) => grouping.test(withoutComments(read(path)))), []);
 });
 
 it("names each test() after the function under test: functionName() - it ...", () => {
-    // A title that starts with the function under test. Matches
-    // "addAllowedIp() - it rejects a duplicate" and "a(), b() & c() - they agree",
-    // but not "rejects a duplicate".
+    // Matches a title that starts with one or more function names, each with
+    // "()", then " - it " or " - they " and the rest of the sentence.
     const pattern = /^[A-Za-z_$][\w$]*\(\)(?:(?:, | & )[A-Za-z_$][\w$]*\(\))* - (?:it|they) \S/;
 
     const badlyNamed = testFiles.flatMap((path) =>
