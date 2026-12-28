@@ -2,7 +2,7 @@
 
 Notable changes to IP Blocker, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the version numbers follow [Semantic Versioning](https://semver.org/). The version is the one in `extension/manifest.json`.
 
-## [1.1.0] - Unreleased
+## [2.0.0] - Unreleased
 
 ### Added
 - IPv6 literals such as `http://[::1]/` are blocked. There is no IPv6 allow list.

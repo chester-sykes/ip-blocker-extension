@@ -34,7 +34,7 @@ it("loads the service worker as a module", () => {
 it("has a changelog entry for the version in the manifest", () => {
     const changelog = readFileSync(new URL("../CHANGELOG.md", import.meta.url), "utf8");
 
-    // Each version in the changelog has a heading line such as "## [1.1.0] - ...".
+    // Each version in the changelog has a heading line such as "## [2.0.0] - ...".
     const heading = `## [${manifest.version}]`;
     const lines = changelog.split("\n");
 
