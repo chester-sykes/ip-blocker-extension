@@ -1,5 +1,6 @@
 import { showBlockingStatus } from "./lib/badge.js";
 import {
+    ERROR,
     addAllowedIp,
     ensureBlocking,
     isPrivateAllowed,
@@ -22,10 +23,10 @@ const errorMessage = document.getElementById("errorMessage");
 const statusMessage = document.getElementById("statusMessage");
 
 const ERROR_TEXT = {
-    invalid: "Please enter a valid IP address",
-    duplicate: "This IP address is already on the allow list",
-    missing: "This IP address is no longer on the allow list",
-    failed: "Something went wrong and the change was not saved",
+    [ERROR.INVALID]: "Please enter a valid IP address",
+    [ERROR.DUPLICATE]: "This IP address is already on the allow list",
+    [ERROR.MISSING]: "This IP address is no longer on the allow list",
+    [ERROR.FAILED]: "Something went wrong and the change was not saved",
 };
 
 function button(label, ...classes) {
@@ -74,7 +75,7 @@ function allowedIpRow({ id, ip }) {
 
     saveBtn.addEventListener("click", async () => {
         const result = await updateAllowedIp(dnr, id, input.value.trim());
-        if (result.ok || result.error === "missing") await renderAllowedIps();
+        if (result.ok || result.error === ERROR.MISSING) await renderAllowedIps();
         else showRowError(result.error);
     });
 
