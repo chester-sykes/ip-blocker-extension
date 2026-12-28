@@ -49,5 +49,6 @@ Conventions (`test/arch.test.js` checks the ones that can be checked mechanicall
 - A comment above a function, constant, test or any other top-level code is a doc block (`/** ... */`). `//` is kept for a comment inside a body, on the line above a statement or at the end of one.
 - A regular expression is used only when plain string code cannot do the job clearly, or when it is much faster.
 - Every regular expression has a comment saying in plain words what it matches. It does not walk through the syntax. A pattern used inline gets a name first.
+- A comment is about four lines of prose at most. Only a warning that stops someone breaking something may run longer.
 - Fixed values such as action types and error codes are spelled once in the shipped code, in a frozen constant, and used through it everywhere else.
 - `extension/lib/` never touches `chrome.*` or the DOM, and nothing builds HTML from strings.

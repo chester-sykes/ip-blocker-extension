@@ -1,24 +1,10 @@
 /**
- * @file Reads and writes the extension's dynamic rules. The declarativeNetRequest
- * API is passed in (`dnr`) so the same code runs against the real
- * chrome.declarativeNetRequest and against a fake in the tests.
+ * @file Reads and writes the extension's rules through `dnr`, which is
+ * chrome.declarativeNetRequest in the extension and a fake in the tests.
  *
- * Chrome's list of dynamic rules is the only thing the extension stores, so
- * "the rules" in this file means everything in that list, not only the rules
- * that block:
- * - two block rules, which are always there
- * - one rule that allows the private ranges, there only while "Enable
- *   private IPs" is ticked
- * - one allow rule for each address on the user's allow list
- *
- * There is no separate saved allow list or setting. Adding an address adds a
- * rule, and the popup shows the allow list by reading the rules back.
- *
- * The functions that change the allow list or the private IP setting resolve
- * to a result and do not reject, so the popup can always show what happened.
- * ensureBlocking and isBlockingActive never reject either. syncRules,
- * listAllowedIps and isPrivateAllowed reject if the browser call fails;
- * callers handle that.
+ * Chrome's rule list is the only thing the extension stores, so "the rules"
+ * here means all of it: the two block rules, the private IP rule and one
+ * allow rule for each address on the allow list.
  */
 
 import {
@@ -52,16 +38,10 @@ import {
 export const ERROR = Object.freeze({ INVALID: "invalid", DUPLICATE: "duplicate", MISSING: "missing", FAILED: "failed" });
 
 /**
- * The change that is being saved right now, or the last one that was.
- *
- * Saving a change takes two steps: read the stored rules, then write the new
- * ones. If two changes ran at the same time, both could read before either
- * had written. Two addresses added together would then both be given the
- * same rule id, and one would be lost. So each change waits for the one
- * before it to finish, and this variable is how it knows what to wait for.
- *
- * It is kept outside serial() because it has to last from one call to the
- * next.
+ * The change being saved right now, or the last one that was. Each new
+ * change waits for it, because two changes saved at once could both pick
+ * the same rule id. It is kept outside serial() so that it lasts from one
+ * call to the next.
  *
  * @type {Promise<unknown>}
  */

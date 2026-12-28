@@ -438,11 +438,10 @@ test("blockRules(), privateAllowRule() & userAllowRule() - they build rules with
 });
 
 /**
- * These strings are saved in every user's browser. If one has to change,
- * check that planSync still recognises rules saved with the old text
- * (see "upgrades rules saved with an earlier pattern") before updating it,
- * and that chrome.declarativeNetRequest.isRegexSupported accepts the new one:
- * no test here can measure Chrome's limit on the size of a compiled pattern.
+ * These strings are saved in every user's browser. Before changing one,
+ * check that planSync still recognises rules saved with the old text, and
+ * that chrome.declarativeNetRequest.isRegexSupported accepts the new one:
+ * no test here can measure Chrome's limit on compiled pattern size.
  */
 test("blockRules(), privateAllowRule() & userAllowRule() - they build exactly the pattern text that earlier versions saved", () => {
     // The same pieces that HOST_START, HOST_END, ANY_IPV4 and PRIVATE_IPV4 in

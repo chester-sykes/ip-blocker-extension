@@ -118,14 +118,10 @@ export function createFakeDnr(initialRules = []) {
 }
 
 /**
- * Decides the outcome for a request the way declarativeNetRequest does:
- * the highest priority matching rule wins, and allow beats block on a tie.
- * Only regexFilter rules are understood; anything else is a test failure.
- * A rule with no resourceTypes applies to everything except a top-level
- * navigation, which is how Chrome reads it.
- * The URL is normalised first, as Chrome does before it matches any rule, so
- * alternative spellings of an address (hex, octal, a single number) count.
- * Returns ACTION.ALLOW or ACTION.BLOCK.
+ * Decides what Chrome would do with a request, as ACTION.ALLOW or
+ * ACTION.BLOCK: the highest priority matching rule wins. The URL is
+ * normalised first, as Chrome does, so other spellings of an address (hex,
+ * octal, a single number) count. Only regexFilter rules are understood.
  */
 export function decide(rules, rawUrl, resourceType = RESOURCE_TYPE.MAIN_FRAME) {
     const url = new URL(rawUrl).href;
@@ -138,6 +134,8 @@ export function decide(rules, rawUrl, resourceType = RESOURCE_TYPE.MAIN_FRAME) {
             throw new Error(`rule ${rule.id} has no regexFilter`);
         }
 
+        // With no list, Chrome applies a rule to everything except a
+        // top-level navigation.
         const applies = resourceTypes
             ? resourceTypes.includes(resourceType)
             : resourceType !== RESOURCE_TYPE.MAIN_FRAME;
@@ -152,6 +150,7 @@ export function decide(rules, rawUrl, resourceType = RESOURCE_TYPE.MAIN_FRAME) {
 
         const isAllow = rule.action.type !== ACTION.BLOCK;
 
+        // Allow beats block when priorities tie.
         if (
             winner === null ||
             rule.priority > winner.priority ||
@@ -165,11 +164,10 @@ export function decide(rules, rawUrl, resourceType = RESOURCE_TYPE.MAIN_FRAME) {
 }
 
 /**
- * The dynamic rules exactly as version 1.0.0 of the extension created them.
- * The values are written out by hand on purpose: this is the record of what
- * that version stored, independent of the constants the current code uses.
- * `allowedIps` are given ids 29, 30, ... in order; `userRules` lets a test
- * choose the ids itself, as { id, ip } pairs.
+ * The dynamic rules exactly as version 1.0.0 created them, written out by
+ * hand as a record that does not depend on the current constants.
+ * `allowedIps` get ids 29, 30, ... in order; `userRules` lets a test choose
+ * the ids itself, as { id, ip } pairs.
  */
 export function legacyRules({ privateEnabled = false, allowedIps = [], userRules = [] } = {}) {
     const privatePatterns = [
