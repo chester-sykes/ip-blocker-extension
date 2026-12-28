@@ -1,9 +1,11 @@
-// Pure rule-building logic for IP Blocker. Nothing in here touches the
-// chrome.* APIs or the DOM, so it can be unit tested with plain Node.
-//
-// Every rule uses a regexFilter that is anchored to the start of the URL and
-// only ever looks at the host. That is what stops an address in the path,
-// query, fragment or userinfo from matching a rule by accident.
+/**
+ * @file Pure rule-building logic for IP Blocker. Nothing in here touches the
+ * chrome.* APIs or the DOM, so it can be unit tested with plain Node.
+ *
+ * Every rule uses a regexFilter that is anchored to the start of the URL and
+ * only ever looks at the host. That is what stops an address in the path,
+ * query, fragment or userinfo from matching a rule by accident.
+ */
 
 /**
  * A declarativeNetRequest rule, with the parts this extension reads and writes.

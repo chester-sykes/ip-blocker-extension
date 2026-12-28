@@ -1,12 +1,14 @@
-// Reads and writes the extension's dynamic rules. The declarativeNetRequest
-// API is passed in (`dnr`) so the same code runs against the real
-// chrome.declarativeNetRequest and against a fake in the tests.
-//
-// The functions that change the allow list or the private IP setting resolve
-// to a result and do not reject, so the popup can always show what happened.
-// ensureBlocking and isBlockingActive never reject either. syncRules,
-// listAllowedIps and isPrivateAllowed reject if the browser call fails;
-// callers handle that.
+/**
+ * @file Reads and writes the extension's dynamic rules. The declarativeNetRequest
+ * API is passed in (`dnr`) so the same code runs against the real
+ * chrome.declarativeNetRequest and against a fake in the tests.
+ *
+ * The functions that change the allow list or the private IP setting resolve
+ * to a result and do not reject, so the popup can always show what happened.
+ * ensureBlocking and isBlockingActive never reject either. syncRules,
+ * listAllowedIps and isPrivateAllowed reject if the browser call fails;
+ * callers handle that.
+ */
 
 import {
     ipFromUserRule,

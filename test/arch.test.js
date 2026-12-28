@@ -1,4 +1,6 @@
-// House rules for this repository, checked mechanically.
+/**
+ * @file House rules for this repository, checked mechanically.
+ */
 
 import { it } from "node:test";
 import assert from "node:assert/strict";

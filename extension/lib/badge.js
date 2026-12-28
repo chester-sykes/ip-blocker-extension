@@ -1,6 +1,8 @@
-// Shows on the toolbar icon whether blocking is working, so a problem is
-// visible without opening the popup. `action` is chrome.action, passed in so
-// this can be tested without a browser.
+/**
+ * @file Shows on the toolbar icon whether blocking is working, so a problem is
+ * visible without opening the popup. `action` is chrome.action, passed in so
+ * this can be tested without a browser.
+ */
 
 /**
  * Applies one setting on its own, so that one failing does not stop the others.

@@ -1,5 +1,7 @@
-// Test helpers: an in-memory stand-in for chrome.declarativeNetRequest and a
-// small evaluator that decides what Chrome would do with a URL.
+/**
+ * @file Test helpers: an in-memory stand-in for chrome.declarativeNetRequest and a
+ * small evaluator that decides what Chrome would do with a URL.
+ */
 
 import { ACTION, RESOURCE_TYPE } from "../extension/lib/rules.js";
 

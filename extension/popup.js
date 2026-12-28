@@ -1,3 +1,8 @@
+/**
+ * @file The popup only draws what the stored rules say and passes the user's
+ * actions to lib/store.js. All of the rule logic lives in lib/.
+ */
+
 import { showBlockingStatus } from "./lib/badge.js";
 import {
     ERROR,
@@ -9,9 +14,6 @@ import {
     setPrivateAllowed,
     updateAllowedIp,
 } from "./lib/store.js";
-
-// The popup only draws what the stored rules say and passes the user's
-// actions to lib/store.js. All of the rule logic lives in lib/.
 
 const dnr = chrome.declarativeNetRequest;
 
