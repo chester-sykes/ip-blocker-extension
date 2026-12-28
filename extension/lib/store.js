@@ -104,16 +104,26 @@ function change(task) {
 function userEntries(rules) {
     return rules
         .flatMap((rule) => {
-            const ip = ipFromUserRule(rule);
+            const ip = ipFrom
+            UserRule(rule);
             return ip === null ? [] : [{ id: rule.id, ip }];
         })
         .sort((a, b) => a.id - b.id);
 }
 
 /**
- * Makes sure the block rules exist and upgrades rules left by older versions.
- * Safe to call as often as you like: it only writes when something is out of
- * date. Rejects if the rules could not be read or written.
+ * Brings the stored rules up to date. It reads what is stored, works out
+ * what should be stored, and writes only if the two differ:
+ * - on a fresh install, it adds the two block rules
+ * - after an update from version 1.0.0, it replaces that version's rules with
+ *   the current ones, keeping the allow list and the private IP setting
+ * - if a block rule is missing or has been altered, it puts it back
+ * - if everything is already as it should be, it does nothing
+ *
+ * It runs every time the extension starts and every time the popup opens, so
+ * doing nothing is the usual case.
+ *
+ * The returned promise fails if Chrome could not read or write the rules.
  *
  * @param {Dnr} dnr
  * @returns {Promise<void>}
