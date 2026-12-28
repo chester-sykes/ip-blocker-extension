@@ -18,8 +18,10 @@ Both are in the popup, so you don't have to disable the extension to reach an ad
 
 If the extension cannot set up its blocking rules, the toolbar icon shows a red `!` and the popup explains what happened.
 
-## Installing from source
-Open `chrome://extensions`, turn on Developer mode, choose "Load unpacked" and pick the `extension/` folder.
+## Installing
+Install it from the [Chrome Web Store](https://chromewebstore.google.com/detail/ip-blocker/ofjjgidcleppjggfabdloemoidoponmp).
+
+To run it from source instead, open `chrome://extensions`, turn on Developer mode, choose "Load unpacked" and pick the `extension/` folder.
 
 ## Changes
 The changes in each version, and anything to know when upgrading, are in [CHANGELOG.md](CHANGELOG.md).
