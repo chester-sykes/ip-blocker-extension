@@ -28,11 +28,12 @@ Each image in `store/` is made from the HTML page with the same name in `store/s
 
 | Upload this file | To this place in the store listing | Size |
 | --- | --- | --- |
+| `../extension/images/icon128.png` | Store icon | 128 by 128 |
 | `store/screenshot-1.png` to `store/screenshot-4.png` | Screenshots, in this order | 1280 by 800 |
 | `store/promo-small.png` | Small promo tile | 440 by 280 |
 | `store/promo-marquee.png` | Marquee promo tile | 1400 by 560 |
 
-The store icon is not uploaded on its own. The store takes it from `extension/images/icon128.png` inside the extension's ZIP file.
+The store icon is the same file the extension ships, so there is no separate copy of it in this folder.
 
 The sizes come from Chrome's guide to store images, <https://developer.chrome.com/docs/webstore/images>, as it stood in December 2026. Check it again before making new images.
 
