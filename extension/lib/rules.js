@@ -25,15 +25,17 @@
  * @typedef {object} BuiltRule
  * @property {number} id
  * @property {number} priority
- * @property {{ type: string }} action
+ * @property {{ type: ActionType }} action
  * @property {{ regexFilter: string, resourceTypes: string[] }} condition
  */
 
 /**
  * The argument for chrome.declarativeNetRequest.updateDynamicRules.
  *
- * @typedef {{ removeRuleIds?: number[], addRules?: Rule[] }} RuleUpdate
+ * @typedef {{ removeRuleIds?: number[], addRules?: BuiltRule[] }} RuleUpdate
  */
+
+/** @typedef {(typeof ACTION)[keyof typeof ACTION]} ActionType one of the values of ACTION */
 
 export const ACTION = Object.freeze({ BLOCK: "block", ALLOW: "allow" });
 export const RESOURCE_TYPE = Object.freeze({ MAIN_FRAME: "main_frame" });
@@ -166,7 +168,7 @@ export function isValidIpv4(ip) {
 /**
  * @param {number} id
  * @param {number} priority
- * @param {string} type one of ACTION
+ * @param {ActionType} type
  * @param {string} regexFilter
  * @returns {BuiltRule}
  */
@@ -408,7 +410,7 @@ export function privateRuleIds(rules) {
  * are carried over, including from version 1.0.0.
  *
  * @param {Rule[]} existingRules
- * @returns {{ removeRuleIds: number[], addRules: BuiltRule[] } | null} null if there is nothing to change
+ * @returns {Required<RuleUpdate> | null} null if there is nothing to change
  */
 export function planSync(existingRules) {
     const privateEnabled = isPrivateEnabled(existingRules);
