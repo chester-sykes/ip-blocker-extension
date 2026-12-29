@@ -1,6 +1,10 @@
 # IP Blocker
 A Chrome extension for people who deal with possibly malicious IP addresses. It stops you from accidentally navigating to an IP address, for example by pasting one from your clipboard into the address bar. The navigation is blocked in the browser before the page request is sent.
 
+<img src="design/readme/popup-states-light.png" alt="The IP Blocker popup in its light theme, in four states: normal with three allowed addresses, showing errors for an invalid and a duplicate address, warning that blocking could not be set up, and with an empty allow list.">
+
+<img src="design/readme/popup-states-dark.png" alt="The same four states of the popup in its dark theme.">
+
 ## What is blocked
 - Top-level navigation (typing, pasting or clicking a link) to any IPv4 or IPv6 address.
 - That includes an address behind a username, such as `http://name@1.2.3.4/`, and other ways of writing an IPv4 address, such as a single number or hex.
@@ -27,7 +31,7 @@ To run it from source instead, open `chrome://extensions`, turn on Developer mod
 The changes in each version, and anything to know when upgrading, are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Development
-Everything Chrome is given lives in `extension/`: that folder is what goes into the Web Store zip. The tests, this README and the workflow stay outside it. There is no build step, so the files in `extension/` are exactly the files Chrome runs.
+Everything Chrome is given lives in `extension/`: that folder is what goes into the Web Store zip. The tests, the design files in `design/`, this README and the workflow stay outside it. There is no build step, so the files in `extension/` are exactly the files Chrome runs.
 
 The rule logic lives in `extension/lib/` and has no dependency on the browser, so it is covered by unit tests that run with Node's built-in test runner (Node 22 or later, nothing to install):
 
