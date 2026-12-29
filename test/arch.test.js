@@ -127,8 +127,9 @@ const testTitles = (source) => [...source.matchAll(TEST_CALL)].map((match) => ma
 const functionsNamedIn = (title) => [...title.split(" - ")[0].matchAll(NAMED_FUNCTION)].map((match) => match[1]);
 
 /**
- * Which file defines each constant that holds fixed values, such as ACTION.
- * A test below checks those values are not typed out anywhere else.
+ * Which file defines each constant that holds a set of values, such as
+ * ACTION with "block" and "allow". A test below checks shipped code uses the
+ * constant and never types one of those values out again.
  */
 const OWNERS = { "extension/lib/rules.js": ["ACTION", "RESOURCE_TYPE"], "extension/lib/store.js": ["ERROR"] };
 
@@ -167,13 +168,14 @@ it("never builds HTML from strings or evaluates code", () => {
     }
 });
 
-it("spells each fixed value once, in the constant that owns it", () => {
+it("uses ACTION, RESOURCE_TYPE and ERROR in shipped code instead of typing their values out", () => {
     // Matches one of the fixed values as a whole string, with a quote of any
     // kind on each side.
     //
     // Example match: "block"
     const fixedValue = /["'`](?:block|allow|allowAllRequests|main_frame|invalid|duplicate|missing|failed)["'`]/;
 
+    // Collects every line of shipped code that types one of the values out.
     const strays = shippedFiles.flatMap((path) => {
         let source = withoutComments(read(path));
 
@@ -184,6 +186,9 @@ it("spells each fixed value once, in the constant that owns it", () => {
             // Example match: export const ACTION = Object.freeze({ ... });
             const definition = new RegExp(String.raw`^export const ${name} = Object\.freeze\(\{[^}]*\}\);`, "gm");
             assert.equal((source.match(definition) ?? []).length, 1, `${path} should define ${name} exactly once`);
+
+            // The definition is the one place the values may be typed out,
+            // so take it out before looking for them.
             source = source.replace(definition, "");
         }
 
