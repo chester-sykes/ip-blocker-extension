@@ -32,9 +32,17 @@ export const PRIORITY = Object.freeze({ BLOCK: 1, PRIVATE: 2, USER: 3 });
 /**
  * Ids 1-28 are reserved for the extension's own rules: version 1.0.0 used all
  * of them, and its stored rules are still upgraded in place. Addresses added
- * by the user start at 29.
+ * by the user start at 29. ALLOW_PRIVATE and the three ids after it belong to
+ * the private IPs option.
  */
-export const RULE_ID = Object.freeze({ BLOCK_IPV4: 1, BLOCK_IPV6: 2, ALLOW_PRIVATE: 3 });
+export const RULE_ID = Object.freeze({
+    BLOCK_IPV4: 1,
+    BLOCK_IPV6: 2,
+    ALLOW_PRIVATE: 3,
+    ALLOW_LOOPBACK_IPV4: 4,
+    ALLOW_LINK_LOCAL: 5,
+    ALLOW_LOOPBACK_IPV6: 6,
+});
 export const FIRST_USER_RULE_ID = 29;
 
 /**
@@ -89,6 +97,28 @@ const ANY_IPV4 = String.raw`(?:${OCTET}\.){3}${OCTET}`;
  * pattern with chrome.declarativeNetRequest.isRegexSupported in Chrome.
  */
 const PRIVATE_IPV4 = String.raw`(?:10\.\d+|172\.(?:1[6-9]|2\d|3[01])|192\.168)\.\d+\.\d+`;
+
+/**
+ * Matches an IPv4 loopback address: 127.x.x.x.
+ *
+ * Example match: 127.0.0.1
+ */
+const LOOPBACK_IPV4 = String.raw`127\.\d+\.\d+\.\d+`;
+
+/**
+ * Matches an IPv4 link-local address: 169.254.x.x.
+ *
+ * Example match: 169.254.10.20
+ */
+const LINK_LOCAL_IPV4 = String.raw`169\.254\.\d+\.\d+`;
+
+/**
+ * Matches the IPv6 loopback address, in the one spelling Chrome gives it
+ * before it looks at the rules.
+ *
+ * Example match: [::1]
+ */
+const LOOPBACK_IPV6 = String.raw`\[::1\]`;
 
 /**
  * True for one part of an address: a whole number from 0 to 255, written the
@@ -153,12 +183,32 @@ export function blockRules() {
 }
 
 /**
- * Allows the RFC 1918 private ranges: 10/8, 172.16/12 and 192.168/16.
+ * Allows the RFC 1918 private ranges: 10/8, 172.16/12 and 192.168/16. It is
+ * the first of privateAllowRules(), and the only one earlier versions stored.
  *
  * @returns {Rule}
  */
 export function privateAllowRule() {
     return rule(RULE_ID.ALLOW_PRIVATE, PRIORITY.PRIVATE, ACTION.ALLOW, HOST_START + PRIVATE_IPV4 + HOST_END);
+}
+
+/**
+ * Every rule the private IPs option stores: the RFC 1918 rule, then one each
+ * for IPv4 loopback (127/8), IPv4 link-local (169.254/16) and IPv6 loopback
+ * (::1). They are separate rules because Chrome limits the size of each
+ * pattern, and PRIVATE_IPV4 is already close to that limit.
+ *
+ * @returns {Rule[]}
+ */
+export function privateAllowRules() {
+    const allow = (id, host) => rule(id, PRIORITY.PRIVATE, ACTION.ALLOW, HOST_START + host + HOST_END);
+
+    return [
+        privateAllowRule(),
+        allow(RULE_ID.ALLOW_LOOPBACK_IPV4, LOOPBACK_IPV4),
+        allow(RULE_ID.ALLOW_LINK_LOCAL, LINK_LOCAL_IPV4),
+        allow(RULE_ID.ALLOW_LOOPBACK_IPV6, LOOPBACK_IPV6),
+    ];
 }
 
 /**
