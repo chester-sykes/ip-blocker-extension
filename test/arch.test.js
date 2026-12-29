@@ -14,7 +14,7 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 /**
  * The file extensions these tests read. A file of any other kind is skipped.
  */
-const TEXT_EXTENSIONS = [".js", ".json", ".md", ".html", ".css", ".yml", ".yaml"];
+const TEXT_EXTENSIONS = [".js", ".ts", ".json", ".md", ".html", ".css", ".yml", ".yaml"];
 
 /**
  * Lists every text file in the repository. Each path starts at the
