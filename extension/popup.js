@@ -52,21 +52,42 @@ function button(label, ...classes) {
 }
 
 /**
- * Shows an error under a field and marks the field as invalid, which draws
- * it in red and tells a screen reader. An empty text clears both.
+ * The errors that are about the address typed into a field. Any other error
+ * is a problem with saving, so the field is not drawn in red for it.
+ *
+ * @type {ErrorCode[]}
+ */
+const ADDRESS_ERRORS = [ERROR.INVALID, ERROR.DUPLICATE];
+
+/**
+ * Shows a message under a field. When `invalid` is true it also marks the
+ * field as invalid, which draws it in red and tells a screen reader. An
+ * empty text with `invalid` left out clears both.
  *
  * @param {HTMLInputElement} field
  * @param {HTMLElement} message
  * @param {string} text
+ * @param {boolean} [invalid]
  */
-function showFieldError(field, message, text) {
+function showFieldMessage(field, message, text, invalid = false) {
     message.textContent = text;
 
-    if (text === "") {
-        field.removeAttribute("aria-invalid");
-    } else {
+    if (invalid) {
         field.setAttribute("aria-invalid", "true");
+    } else {
+        field.removeAttribute("aria-invalid");
     }
+}
+
+/**
+ * Shows the message for an error under a field.
+ *
+ * @param {HTMLInputElement} field
+ * @param {HTMLElement} message
+ * @param {ErrorCode} error
+ */
+function showFieldError(field, message, error) {
+    showFieldMessage(field, message, ERROR_TEXT[error], ADDRESS_ERRORS.includes(error));
 }
 
 /**
@@ -97,16 +118,21 @@ function allowedIpRow({ id, ip }) {
      * @param {ErrorCode} error
      */
     const showRowError = (error) => {
-        showFieldError(input, rowError, ERROR_TEXT[error]);
+        showFieldError(input, rowError, error);
     };
 
     input.addEventListener("input", () => {
-        showFieldError(input, rowError, "");
+        showFieldMessage(input, rowError, "");
     });
 
     const editBtn = button("Edit", "editBtn");
     const saveBtn = button("Save", "saveBtn", "hidden");
     const removeBtn = button("Remove", "removeBtn");
+
+    // Names the address in each label, because the Tab key goes straight to
+    // the buttons and every row's buttons would otherwise sound the same.
+    editBtn.setAttribute("aria-label", `Edit ${ip}`);
+    removeBtn.setAttribute("aria-label", `Remove ${ip}`);
 
     // Rows are looked up by rule id, so Remove always deletes the rule that
     // is stored now, whatever the address has been edited to.
@@ -116,8 +142,7 @@ function allowedIpRow({ id, ip }) {
         if (result.ok) {
             await renderAllowedIps();
         } else {
-            // The address itself is fine, so only the message is shown.
-            rowError.textContent = ERROR_TEXT[result.error];
+            showRowError(result.error);
         }
     });
 
@@ -155,10 +180,10 @@ async function renderAllowedIps() {
         allowedIpList.replaceChildren(...entries.map(allowedIpRow));
         allowedIpCount.textContent = String(entries.length);
         emptyListMessage.classList.toggle("hidden", entries.length > 0);
-        showFieldError(newIpInput, errorMessage, "");
+        showFieldMessage(newIpInput, errorMessage, "");
     } catch (error) {
         console.error("IP Blocker: could not read the allow list", error);
-        errorMessage.textContent = "The allow list could not be loaded";
+        showFieldMessage(newIpInput, errorMessage, "The allow list could not be loaded");
     }
 }
 
@@ -178,20 +203,20 @@ newIpForm.addEventListener("submit", async (event) => {
         newIpInput.value = "";
         await renderAllowedIps();
     } else {
-        showFieldError(newIpInput, errorMessage, ERROR_TEXT[result.error]);
+        showFieldError(newIpInput, errorMessage, result.error);
     }
 });
 
 newIpInput.addEventListener("input", () => {
-    showFieldError(newIpInput, errorMessage, "");
+    showFieldMessage(newIpInput, errorMessage, "");
 });
 
 privateIpCheckbox.addEventListener("change", async () => {
-    showFieldError(newIpInput, errorMessage, "");
+    showFieldMessage(newIpInput, errorMessage, "");
     const result = await setPrivateAllowed(rulesApi, privateIpCheckbox.checked);
 
     if (!result.ok) {
-        errorMessage.textContent = ERROR_TEXT[result.error];
+        showFieldError(newIpInput, errorMessage, result.error);
     }
 
     // Always show what is really stored, even if the change failed.

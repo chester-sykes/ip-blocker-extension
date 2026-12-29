@@ -6,7 +6,7 @@ Notable changes to IP Blocker, newest first. The format follows [Keep a Changelo
 
 ### Added
 - IPv6 literals such as `http://[2001:db8::1]/` are blocked. There is no IPv6 allow list.
-- The private IP option also allows loopback addresses (`127.x.x.x` and `[::1]`) and link-local addresses (`169.254.x.x`), so `http://127.0.0.1/` works when it is on.
+- The private address option also allows loopback addresses (`127.x.x.x` and `[::1]`) and link-local addresses (`169.254.x.x`), so `http://127.0.0.1/` works when it is on.
 - Addresses behind a username, such as `http://name@1.2.3.4/`, are blocked.
 - A red `!` on the toolbar icon, and a message in the popup, if the blocking rules could not be set up.
 - Error messages in the popup when a change could not be saved or the allow list could not be loaded.
