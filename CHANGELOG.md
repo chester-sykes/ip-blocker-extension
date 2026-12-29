@@ -20,6 +20,7 @@ Notable changes to IP Blocker, newest first. The format follows [Keep a Changelo
 - The blocking rules are checked each time the browser starts the extension, and repaired if one is missing.
 - The description says what is blocked: top-level navigation to an IP address, not every request.
 - The popup has a new design, with a light and a dark theme that follow the system setting. It shows whether blocking is on, counts the allowed addresses and says when the list is empty.
+- A new icon: a shield with a slash through it, which also sits in the popup header.
 - In the popup, "Enable Private IPs?" is now the "Allow private addresses" switch, "Delete" is "Remove" and "Submit" is "Add".
 - The files Chrome is given now live in `extension/`. Use that folder with "Load unpacked".
 
