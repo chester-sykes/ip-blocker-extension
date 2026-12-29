@@ -3,7 +3,7 @@
  * chrome.declarativeNetRequest in the extension and a fake in the tests.
  *
  * Chrome's rule list is the only thing the extension stores, so "the rules"
- * here means all of it: the two block rules, the private IP rule and one
+ * here means all of it: the two block rules, the private IP rules and one
  * allow rule for each address on the allow list.
  */
 
@@ -14,7 +14,7 @@ import {
     isValidIpv4,
     nextUserRuleId,
     planSync,
-    privateAllowRule,
+    privateAllowRules,
     privateRuleIds,
     userAllowRule,
 } from "./rules.js";
@@ -256,15 +256,15 @@ export async function isPrivateAllowed(rulesApi) {
 export function setPrivateAllowed(rulesApi, enabled) {
     return change(async () => {
         // On or off, first clear out any private rule already stored. This version
-        // stores one rule whose pattern covers all the private ranges, but a browser
-        // that has just updated may still hold the 18 that version 1.0.0 used, and
-        // those would keep private addresses allowed with the box unticked.
-        const rules = await rulesApi.getDynamicRules();
-        const rule = privateAllowRule();
+        // stores a few rules that cover the private ranges between them, but a
+        // browser that has just updated may still hold the 18 that version 1.0.0
+        // used, and those would keep private addresses allowed with the box unticked.
+        const stored = await rulesApi.getDynamicRules();
+        const rules = privateAllowRules();
 
         await rulesApi.updateDynamicRules({
-            removeRuleIds: [...new Set([rule.id, ...privateRuleIds(rules)])],
-            addRules: enabled ? [rule] : [],
+            removeRuleIds: [...new Set([...rules.map((rule) => rule.id), ...privateRuleIds(stored)])],
+            addRules: enabled ? rules : [],
         });
 
         return { ok: true };
