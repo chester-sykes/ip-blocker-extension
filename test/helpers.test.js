@@ -135,6 +135,7 @@ test("decide() - it gives a rule with no priority the priority 1, as Chrome does
     const { priority: unused, ...allowWithoutPriority } = allowExample;
 
     assert.equal(decide([blockWithoutPriority, { ...allowExample, priority: 1 }], "http://example.com/"), "allow");
+    assert.equal(decide([allowWithoutPriority, { ...blockAll, priority: 1 }], "http://example.com/"), "allow");
     assert.equal(decide([allowWithoutPriority, { ...blockAll, priority: 2 }], "http://example.com/"), "block");
 });
 
