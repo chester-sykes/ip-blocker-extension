@@ -324,14 +324,20 @@ const LEGACY_PRIVATE_FILTERS = Object.freeze([
 ]);
 
 /**
- * The private allow rule, whichever version of this file built its pattern.
+ * The ids of the rules the private IPs option stores.
+ */
+const PRIVATE_RULE_IDS = Object.freeze(privateAllowRules().map((r) => r.id));
+
+/**
+ * One of the private allow rules, whichever version of this file built its
+ * pattern.
  *
  * @param {Rule} r
  * @returns {boolean}
  */
 function isCurrentPrivateRule(r) {
     return (
-        r.id === RULE_ID.ALLOW_PRIVATE &&
+        PRIVATE_RULE_IDS.includes(r.id) &&
         r.priority === PRIORITY.PRIVATE &&
         r.action?.type !== ACTION.BLOCK &&
         typeof r.condition?.regexFilter === "string"
@@ -364,15 +370,18 @@ export function isBlockingInstalled(rules) {
 }
 
 /**
- * True when private IPs are switched on: either the current rule is stored,
+ * True when private IPs are switched on: either the RFC 1918 rule is stored,
  * or the complete set that version 1.0.0 used. An incomplete version 1.0.0
  * set counts as off.
+ *
+ * The RFC 1918 rule alone decides it, because a browser that last ran an
+ * earlier version holds that rule and none of the other private allow rules.
  *
  * @param {Rule[]} rules
  * @returns {boolean}
  */
 export function isPrivateEnabled(rules) {
-    if (rules.some(isCurrentPrivateRule)) {
+    if (rules.some((r) => r.id === RULE_ID.ALLOW_PRIVATE && isCurrentPrivateRule(r))) {
         return true;
     }
 
@@ -415,7 +424,7 @@ export function planSync(existingRules) {
         userRules.push(userAllowRule(existing.id, ip));
     }
 
-    const desired = [...blockRules(), ...(privateEnabled ? [privateAllowRule()] : []), ...userRules];
+    const desired = [...blockRules(), ...(privateEnabled ? privateAllowRules() : []), ...userRules];
 
     if (fingerprint(desired) === fingerprint(existingRules)) {
         return null;

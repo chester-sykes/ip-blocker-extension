@@ -13,6 +13,7 @@ import {
     RULE_ID,
     blockRules,
     privateAllowRule,
+    privateAllowRules,
     userAllowRule,
 } from "../../extension/lib/rules.js";
 import {
@@ -65,7 +66,7 @@ test("syncRules() - it upgrades a version 1.0.0 install in place", async () => {
 
     await syncRules(rulesApi);
 
-    assert.deepEqual(stored(), [...blockRules(), privateAllowRule(), userAllowRule(29, "8.8.8.8")]);
+    assert.deepEqual(stored(), [...blockRules(), ...privateAllowRules(), userAllowRule(29, "8.8.8.8")]);
 });
 
 test("syncRules() - it rejects when the rules cannot be read or written", async () => {

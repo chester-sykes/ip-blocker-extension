@@ -623,6 +623,7 @@ test("isBlockingInstalled() - it is true only when both block rules are present 
 test("isPrivateEnabled() - it recognises the current rule and a complete version 1.0.0 set", () => {
     assert.equal(isPrivateEnabled(blockRules()), false);
     assert.equal(isPrivateEnabled(withPrivate), true);
+    assert.equal(isPrivateEnabled([...blockRules(), privateAllowRule()]), true, "only the rule earlier versions stored");
     assert.equal(isPrivateEnabled(legacyRules({ privateEnabled: false })), false);
     assert.equal(isPrivateEnabled(legacyRules({ privateEnabled: true })), true);
 });
@@ -654,6 +655,12 @@ test("isPrivateEnabled() - it recognises the private rule even if its pattern wa
     assert.deepEqual(privateRuleIds([...blockRules(), older]), [3]);
     assert.equal(isPrivateEnabled([...blockRules(), { ...older, action: { type: ACTION.BLOCK } }]), false);
     assert.equal(isPrivateEnabled([...blockRules(), { ...older, id: 4 }]), false);
+});
+
+test("isPrivateEnabled() - it treats the loopback and link-local rules on their own as off", () => {
+    const [, ...withoutFirst] = privateAllowRules();
+
+    assert.equal(isPrivateEnabled([...blockRules(), ...withoutFirst]), false);
 });
 
 test("isPrivateEnabled() - it recognises the private rule whichever allow action it uses", () => {
@@ -692,7 +699,8 @@ test("isBlockingInstalled() & planSync() - they ignore fields on a stored rule t
 
 test("privateRuleIds() - it finds the current rule and every version 1.0.0 private rule", () => {
     assert.deepEqual(privateRuleIds(blockRules()), []);
-    assert.deepEqual(privateRuleIds(withPrivate), [3]);
+    assert.deepEqual(privateRuleIds(withPrivate), [3, 4, 5, 6]);
+    assert.deepEqual(privateRuleIds([...blockRules(), privateAllowRule()]), [3]);
 
     assert.deepEqual(
         privateRuleIds(legacyRules({ privateEnabled: true, allowedIps: ["8.8.8.8"] })).sort((a, b) => a - b),
@@ -711,13 +719,40 @@ test("privateRuleIds() - it leaves out a rule that only shares the private prior
     assert.deepEqual(privateRuleIds([...blockRules(), userRuleAtPrivatePriority, unrelatedFilter]), []);
 });
 
+test("privateRuleIds() - it finds a loopback or link-local rule by its id, priority and action, not its pattern", () => {
+    const [, loopback] = privateAllowRules();
+
+    // A pattern in a different style from the one this version saves. Matches
+    // "http://" or "https://", then "127.".
+    //
+    // Example match: http://127.
+    const older = withPattern(loopback, String.raw`^https?://127\.`);
+
+    assert.deepEqual(privateRuleIds([...blockRules(), older]), [4]);
+    assert.deepEqual(privateRuleIds([...blockRules(), { ...older, priority: PRIORITY.BLOCK }]), []);
+    assert.deepEqual(privateRuleIds([...blockRules(), { ...older, action: { type: ACTION.BLOCK } }]), []);
+    assert.deepEqual(privateRuleIds([...blockRules(), { ...older, id: 7 }]), []);
+});
+
 test("planSync() - it installs the block rules on a fresh install", () => {
     assert.deepEqual(planSync([]), { removeRuleIds: [], addRules: blockRules() });
 });
 
 test("planSync() - it does nothing when the rules are already up to date", () => {
     assert.equal(planSync(blockRules()), null);
-    assert.equal(planSync([userAllowRule(FIRST_USER_RULE_ID, "10.0.0.1"), privateAllowRule(), ...blockRules()]), null);
+    assert.equal(planSync([userAllowRule(FIRST_USER_RULE_ID, "10.0.0.1"), ...privateAllowRules(), ...blockRules()]), null);
+});
+
+test("planSync() - it adds the loopback and link-local rules when only the earlier private rule is stored", () => {
+    const before = [...blockRules(), privateAllowRule(), userAllowRule(29, "8.8.8.8")];
+
+    assert.deepEqual(afterSync(before), [...blockRules(), ...privateAllowRules(), userAllowRule(29, "8.8.8.8")]);
+});
+
+test("planSync() - it removes loopback and link-local rules stored without the private rule", () => {
+    const [, ...withoutFirst] = privateAllowRules();
+
+    assert.deepEqual(afterSync([...blockRules(), ...withoutFirst]), blockRules());
 });
 
 test("planSync() - it replaces every stored rule in one update", () => {
@@ -726,7 +761,7 @@ test("planSync() - it replaces every stored rule in one update", () => {
     const plan = planSync(before);
 
     assert.deepEqual(plan.removeRuleIds, before.map((rule) => rule.id));
-    assert.deepEqual(byId(plan.addRules), [...blockRules(), privateAllowRule(), userAllowRule(29, "8.8.8.8")]);
+    assert.deepEqual(byId(plan.addRules), [...blockRules(), ...privateAllowRules(), userAllowRule(29, "8.8.8.8")]);
 });
 
 test("planSync() - it upgrades version 1.0.0 rules and keeps the user's settings", () => {
@@ -735,7 +770,7 @@ test("planSync() - it upgrades version 1.0.0 rules and keeps the user's settings
 
     assert.deepEqual(after, [
         ...blockRules(),
-        privateAllowRule(),
+        ...privateAllowRules(),
         userAllowRule(29, "8.8.8.8"),
         userAllowRule(30, "1.1.1.1"),
     ]);
@@ -803,7 +838,7 @@ test("planSync() - it upgrades rules saved with an earlier pattern and keeps the
 
     const after = afterSync([...blockRules(), earlierPrivate, earlierUser]);
 
-    assert.deepEqual(after, [...blockRules(), privateAllowRule(), userAllowRule(31, "8.8.8.8")]);
+    assert.deepEqual(after, [...blockRules(), ...privateAllowRules(), userAllowRule(31, "8.8.8.8")]);
     assert.equal(planSync(after), null);
 });
 
