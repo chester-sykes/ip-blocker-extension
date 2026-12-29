@@ -26,7 +26,7 @@
  * @property {number} id
  * @property {number} priority
  * @property {{ type: ActionType }} action
- * @property {{ regexFilter: string, resourceTypes: string[] }} condition
+ * @property {{ regexFilter: string, resourceTypes: ResourceType[] }} condition
  */
 
 /**
@@ -36,6 +36,7 @@
  */
 
 /** @typedef {(typeof ACTION)[keyof typeof ACTION]} ActionType one of the values of ACTION */
+/** @typedef {(typeof RESOURCE_TYPE)[keyof typeof RESOURCE_TYPE]} ResourceType one of the values of RESOURCE_TYPE */
 
 export const ACTION = Object.freeze({ BLOCK: "block", ALLOW: "allow" });
 export const RESOURCE_TYPE = Object.freeze({ MAIN_FRAME: "main_frame" });

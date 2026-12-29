@@ -40,14 +40,14 @@ npm test
 - `extension/lib/badge.js` shows the warning on the toolbar icon.
 - `extension/popup.js` and `extension/background.js` are thin wrappers around those files.
 
-The types are written as JSDoc comments (`@typedef`, `@param`, `@returns`) and checked by TypeScript in strict mode, so they cannot drift from the code. Nothing is compiled: the check only reads the files. TypeScript and the types for Node are the only dependencies, they are development-only, and none of it ends up in `extension/`:
+The types are written as JSDoc comments (`@typedef`, `@param`, `@returns`) and checked by TypeScript in strict mode, so they cannot drift from the code. Nothing is compiled: the check only reads the files. TypeScript and the types for Node and Chrome are the only dependencies, they are development-only, and none of it ends up in `extension/`:
 
 ```
 npm ci
 npm run typecheck
 ```
 
-The check runs twice. `jsconfig.json` checks `extension/` with the browser's globals and none of Node's, and `test/jsconfig.json` checks the tests, and the files they import, with Node's globals and none of the browser's. Chrome's `chrome` global is described in `types/chrome.d.ts`, which lists only the APIs the extension uses, so add to it when the code starts using another one.
+The check runs twice. `jsconfig.json` checks `extension/` with the browser's globals and none of Node's, and `test/jsconfig.json` checks the tests, and the files they import, with Node's globals and none of the browser's. The `chrome` global is typed by `@types/chrome`, so a rule or a call that Chrome's own types refuse fails the check.
 
 Conventions (`test/arch.test.js` checks the ones that can be checked mechanically):
 

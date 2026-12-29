@@ -36,6 +36,6 @@ jobs:
           node-version: 24
           cache: npm
       # Installs the exact versions in package-lock.json: TypeScript and the
-      # types for Node. Neither runs an install script.
+      # types for Node and Chrome. None of them runs an install script.
       - run: npm ci --ignore-scripts
       - run: npm run typecheck
