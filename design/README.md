@@ -24,7 +24,7 @@ The shield in the popup header is the same shape, drawn in white in `extension/p
 
 ## Chrome Web Store images
 
-Each image in `store/` is made from the HTML page with the same name, styled by `store/store.css`. The pages show captures of the real popup, kept in `store/popup/`.
+Each image in `store/` is made from the HTML page with the same name in `store/source/`, styled by `store/source/store.css`. The pages show captures of the real popup, kept in `store/source/popup/`.
 
 | Upload this file | To this place in the store listing | Size |
 | --- | --- | --- |
@@ -43,7 +43,7 @@ The images are screenshots taken with Chrome, so nothing needs to be installed. 
 A store image, here the first screenshot. Use `440,280` for the small promo tile and `1400,560` for the marquee:
 
 ```bash
-"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars --force-device-scale-factor=1 --window-size=1280,800 --screenshot="$PWD/design/store/screenshot-1.png" "file://$PWD/design/store/screenshot-1.html"
+"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars --force-device-scale-factor=1 --window-size=1280,800 --screenshot="$PWD/design/store/screenshot-1.png" "file://$PWD/design/store/source/screenshot-1.html"
 ```
 
 An icon, here the 128 pixel one. Chrome must be given a page, so the SVG goes inside a small HTML file first. The `--default-background-color=00000000` option keeps the background transparent:
@@ -56,4 +56,4 @@ printf '<body style="margin:0"><img src="file://%s/design/icon.svg" width="128" 
 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars --default-background-color=00000000 --force-device-scale-factor=1 --window-size=128,128 --screenshot="$PWD/extension/images/icon128.png" "file:///tmp/icon.html"
 ```
 
-The captures in `store/popup/` are screenshots of the popup itself, 320 pixels wide at twice the size. If the popup's design changes, take them again from the popup with the extension loaded in Chrome, then make the store images again.
+The captures in `store/source/popup/` are screenshots of the popup itself, 320 pixels wide at twice the size. If the popup's design changes, take them again from the popup with the extension loaded in Chrome, then make the store images again.
