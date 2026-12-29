@@ -36,14 +36,18 @@ function createFakeAction({ failing = [] } = {}) {
 
 test("showBlockingStatus() - it shows no badge while blocking is active", async () => {
     const action = createFakeAction();
+
     await showBlockingStatus(action, true);
+
     assert.equal(action.state.text, "");
     assert.equal(action.state.title, "IP Blocker");
 });
 
 test("showBlockingStatus() - it shows a warning badge and tooltip when blocking is not active", async () => {
     const action = createFakeAction();
+
     await showBlockingStatus(action, false);
+
     assert.equal(action.state.text, "!");
     assert.match(action.state.title, /could not/i);
     assert.equal(action.state.color, "#d93025");
@@ -51,7 +55,9 @@ test("showBlockingStatus() - it shows a warning badge and tooltip when blocking 
 
 test("showBlockingStatus() - it sets the colour before the badge appears", async () => {
     const action = createFakeAction();
+
     await showBlockingStatus(action, false);
+
     assert.deepEqual(action.order, ["color", "text", "title"]);
 });
 
@@ -71,8 +77,10 @@ test("showBlockingStatus() - it still sets the rest when one setting fails", asy
 
 test("showBlockingStatus() - it clears the warning once blocking is active again", async () => {
     const action = createFakeAction();
+
     await showBlockingStatus(action, false);
     await showBlockingStatus(action, true);
+
     assert.equal(action.state.text, "");
     assert.equal(action.state.title, "IP Blocker");
 });

@@ -125,6 +125,7 @@ const OWNERS = { "extension/lib/rules.js": ["ACTION", "RESOURCE_TYPE"], "extensi
 
 it("uses no em dashes in any file", () => {
     const emDash = String.fromCodePoint(0x2014);
+
     assert.notEqual(everyFile.length, 0);
     assert.deepEqual(everyFile.filter((path) => read(path).includes(emDash)), []);
 });
@@ -180,6 +181,7 @@ it("spells each fixed value once, in the constant that owns it", () => {
 
 it("puts braces around the body of every if, else, for and while", () => {
     const scripts = everyFile.filter((path) => path.endsWith(".js"));
+
     // Matches an if, else, for or while line whose body is not in braces: the
     // line ends with a statement or a closing bracket, not an opening brace.
     const unbraced = /^\s*(?:\} )?(?:(?:else )?if \(|for \(|while \(|else\b).*[;)]$/;
@@ -215,6 +217,7 @@ it("uses no describe or suite blocks in tests", () => {
     // Matches a call to describe or suite, including variants such as
     // describe.skip.
     const grouping = /\b(?:describe|suite)(?:\.\w+)?\(/;
+
     assert.deepEqual(testFiles.filter((path) => grouping.test(withoutComments(read(path)))), []);
 });
 

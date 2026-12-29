@@ -163,6 +163,7 @@ test("privateAllowRule() - it keeps addresses just outside those ranges blocked"
 test("privateAllowRule() - it does not match a hostname that merely starts like a private address", () => {
     // The rule's own pattern, compiled without regard to case as Chrome does.
     const pattern = new RegExp(privateAllowRule().condition.regexFilter, "i");
+
     assert.equal(pattern.test("http://10.0.0.1/"), true);
     assert.equal(pattern.test("http://10.0.0.1.example.com/"), false);
     assert.equal(pattern.test("http://10.example.com/"), false);
@@ -212,6 +213,7 @@ test("userAllowRule() - it only looks at the host of the URL", () => {
 
 test("userAllowRule() - it allows other ways of writing the listed address, and nothing else", () => {
     const eight = [...blockRules(), userAllowRule(FIRST_USER_RULE_ID, "8.8.8.8")];
+
     assertAllowed(eight, ["http://134744072/", "http://0x8.010.8.8/", "http://8.8.8.8./"]);
     assertBlocked(eight, ["http://134744073/", "http://x@8.8.8.8@6.6.6.6/", "http://8.8.8.8:80@6.6.6.6/"]);
 });
@@ -219,6 +221,7 @@ test("userAllowRule() - it allows other ways of writing the listed address, and 
 test("userAllowRule() - it treats the dots as literal dots", () => {
     // The rule's own pattern, compiled without regard to case as Chrome does.
     const pattern = new RegExp(withUser.at(-1).condition.regexFilter, "i");
+
     assert.equal(pattern.test("http://10.0.0.1/"), true);
     assert.equal(pattern.test("http://10a0b0c1/"), false);
 });
@@ -239,6 +242,7 @@ test("userAllowRule() - it refuses to build a rule from anything but a valid add
 
 test("userAllowRule() - it uses a plain allow action on top-level navigations", () => {
     const rule = userAllowRule(FIRST_USER_RULE_ID, "10.0.0.1");
+
     assert.equal(rule.id, FIRST_USER_RULE_ID);
     assert.equal(rule.action.type, ACTION.ALLOW);
     assert.deepEqual(rule.condition.resourceTypes, [RESOURCE_TYPE.MAIN_FRAME]);
@@ -387,6 +391,7 @@ test("ipFromUserRule() - it returns null for rules that are not user allow rules
 
 test("ipFromUserRule() - it goes by both the id range and the priority of the rule", () => {
     const userRule = userAllowRule(FIRST_USER_RULE_ID, "10.0.0.1");
+
     assert.equal(ipFromUserRule({ ...userRule, priority: 1 }), null);
     assert.equal(ipFromUserRule({ ...userRule, id: FIRST_USER_RULE_ID - 1 }), null);
 });
@@ -398,6 +403,7 @@ test("nextUserRuleId() - it starts at the first user id", () => {
 
 test("nextUserRuleId() - it uses the lowest free id", () => {
     const f = FIRST_USER_RULE_ID;
+
     assert.equal(nextUserRuleId([1, 2, f, f + 1]), f + 2);
     assert.equal(nextUserRuleId([f, f + 2]), f + 1);
     assert.equal(nextUserRuleId([f + 1]), f);
@@ -448,6 +454,7 @@ test("blockRules(), privateAllowRule() & userAllowRule() - they build exactly th
     // extension/lib/rules.js explain, written out again by hand.
     const start = String.raw`^[a-z][a-z0-9+.-]*://(?:[^/?#]*@)?`;
     const end = String.raw`(?::\d*)?(?:[/?#]|$)`;
+
     const [ipv4, ipv6] = blockRules();
     assert.equal(ipv4.condition.regexFilter, start + String.raw`(?:\d{1,3}\.){3}\d{1,3}` + end);
     assert.equal(ipv6.condition.regexFilter, start + String.raw`\[`);
@@ -485,6 +492,7 @@ test("isBlockingInstalled() - it is true only when both block rules are present 
     assert.equal(isBlockingInstalled(legacyRules()), false);
 
     const [ipv4, ipv6] = blockRules();
+
     assert.equal(isBlockingInstalled([{ ...ipv4, action: { type: ACTION.ALLOW } }, ipv6]), false);
     assert.equal(isBlockingInstalled([{ ...ipv4, priority: 5 }, ipv6]), false);
     assert.equal(isBlockingInstalled([ipv4, withPattern(ipv6, "x")]), false);
@@ -517,6 +525,7 @@ test("isPrivateEnabled() - it treats an incomplete version 1.0.0 set as off", ()
 test("isPrivateEnabled() - it recognises the private rule even if its pattern was built differently", () => {
     // "http://" or "https://", then "10." or "192.168.".
     const older = withPattern(privateAllowRule(), String.raw`^https?://(?:10|192\.168)\.`);
+
     assert.equal(isPrivateEnabled([...blockRules(), older]), true);
     assert.deepEqual(privateRuleIds([...blockRules(), older]), [3]);
     assert.equal(isPrivateEnabled([...blockRules(), { ...older, action: { type: ACTION.BLOCK } }]), false);
@@ -527,12 +536,14 @@ test("isPrivateEnabled() - it ignores version 1.0.0 patterns on rules that are n
     const complete = legacyRules({ privateEnabled: true });
     const privateIds = new Set(complete.filter((rule) => rule.priority === 2).map((rule) => rule.id));
     const change = (patch) => complete.map((rule) => (privateIds.has(rule.id) ? { ...rule, ...patch } : rule));
+
     assert.equal(isPrivateEnabled(change({ action: { type: ACTION.BLOCK } })), false);
     assert.equal(isPrivateEnabled(change({ priority: 1 })), false);
 });
 
 test("isPrivateEnabled() - it is not fooled by an unrelated rule with the same priority or id", () => {
     const stray = { ...userAllowRule(40, "8.8.8.8"), priority: 2 };
+
     assert.equal(isPrivateEnabled([...blockRules(), stray]), false);
     assert.equal(isPrivateEnabled([...blockRules(), { ...privateAllowRule(), priority: 1 }]), false);
 });
@@ -570,7 +581,9 @@ test("planSync() - it does nothing when the rules are already up to date", () =>
 
 test("planSync() - it replaces every stored rule in one update", () => {
     const before = legacyRules({ privateEnabled: true, allowedIps: ["8.8.8.8"] });
+
     const plan = planSync(before);
+
     assert.deepEqual(plan.removeRuleIds, before.map((rule) => rule.id));
     assert.deepEqual(byId(plan.addRules), [...blockRules(), privateAllowRule(), userAllowRule(29, "8.8.8.8")]);
 });
@@ -640,6 +653,7 @@ test("planSync() - it upgrades rules saved with an earlier pattern and keeps the
 
     // "http://" or "https://", then 8.8.8.8, then ":", "/" or the end.
     const earlierUser = withPattern(userAllowRule(31, "8.8.8.8"), String.raw`^https?://8\.8\.8\.8(?:[:/]|$)`);
+
     const after = afterSync([...blockRules(), earlierPrivate, earlierUser]);
 
     assert.deepEqual(after, [...blockRules(), privateAllowRule(), userAllowRule(31, "8.8.8.8")]);
