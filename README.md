@@ -1,6 +1,11 @@
 # IP Blocker
 A Chrome extension for people who deal with possibly malicious IP addresses. It stops you from accidentally navigating to an IP address, for example by pasting one from your clipboard into the address bar. The navigation is blocked in the browser before the page request is sent.
 
+<picture>
+    <source media="(prefers-color-scheme: dark)" srcset="design/readme/popup-states-dark.png">
+    <img src="design/readme/popup-states-light.png" alt="The IP Blocker popup in four states: normal with three allowed addresses, showing errors for an invalid and a duplicate address, warning that blocking could not be set up, and with an empty allow list.">
+</picture>
+
 ## What is blocked
 - Top-level navigation (typing, pasting or clicking a link) to any IPv4 or IPv6 address.
 - That includes an address behind a username, such as `http://name@1.2.3.4/`, and other ways of writing an IPv4 address, such as a single number or hex.

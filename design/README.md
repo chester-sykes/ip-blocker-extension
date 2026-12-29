@@ -37,6 +37,10 @@ The store icon is the same file the extension ships, so there is no separate cop
 
 The sizes come from Chrome's guide to store images, <https://developer.chrome.com/docs/webstore/images>, as it stood in December 2026. Check it again before making new images.
 
+## README pictures
+
+`readme/popup-states-light.png` and `readme/popup-states-dark.png` show the popup in four states at the top of the repository's README. GitHub shows the one that matches the reader's theme. Each is made from the page with the same name in `readme/source/`, from captures of the real popup in `readme/source/popup/` and `store/source/popup/`.
+
 ## Making the images again
 
 The images are screenshots taken with Chrome, so nothing needs to be installed. Run these from the repository's root on a Mac. On another system, use the path to Chrome there.
@@ -45,6 +49,12 @@ A store image, here the first screenshot. Use `440,280` for the small promo tile
 
 ```bash
 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars --force-device-scale-factor=1 --window-size=1280,800 --screenshot="$PWD/design/store/screenshot-1.png" "file://$PWD/design/store/source/screenshot-1.html"
+```
+
+A README picture, here the light one. It is made at twice the size, with a clear background:
+
+```bash
+"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars --default-background-color=00000000 --force-device-scale-factor=2 --window-size=1400,600 --screenshot="$PWD/design/readme/popup-states-light.png" "file://$PWD/design/readme/source/popup-states-light.html"
 ```
 
 An icon, here the 128 pixel one. Chrome must be given a page, so the SVG goes inside a small HTML file first. The `--default-background-color=00000000` option keeps the background transparent. For another icon, change the SVG file, the `width` and `height`, the `--window-size` and the name of the PNG, following the table of exports above. The logo PNGs are made the same way from the logo SVGs, at 864 by 256:
@@ -59,4 +69,4 @@ printf '<body style="margin:0"><img src="file://%s/design/icon.svg" width="128" 
 
 Chrome draws edges and gradients a little differently from one machine to the next, so a new image can differ from the old one by a shade here and there.
 
-The captures in `store/source/popup/` are screenshots of the popup itself, 320 pixels wide at twice the size. If the popup's design changes, take them again from the popup with the extension loaded in Chrome, then make the store images again.
+The captures in `store/source/popup/` and `readme/source/popup/` are screenshots of the popup itself, 320 pixels wide at twice the size. If the popup's design changes, take them again from the popup with the extension loaded in Chrome, then make the store images and the README pictures again.
