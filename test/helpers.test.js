@@ -1,7 +1,7 @@
 /**
- * @file The test helpers carry rules of their own about what Chrome accepts
- * and how it picks a winner, so those rules are tested here with rules
- * written out by hand.
+ * @file Tests for the test helpers. The helpers contain logic of their own,
+ * such as which rule wins when two match, so a mistake in them could make
+ * other tests pass when they should fail.
  */
 
 import { test } from "node:test";
@@ -96,7 +96,9 @@ test("createFakeRulesApi() - it lands a write later, not at the moment of the ca
 test("createFakeRulesApi() - it lands a read later, not at the moment of the call", async () => {
     const rulesApi = createFakeRulesApi();
 
-    // The flag is set after the call, so only a read that lands later sees it.
+    // The read is started first and the failure switch is turned on straight
+    // after. The read still fails, which shows it had not finished at the
+    // moment it was called.
     const read = rulesApi.getDynamicRules();
     rulesApi.failNextRead = true;
 
@@ -147,8 +149,8 @@ test("decide() - it refuses a rule with no regexFilter", () => {
 });
 
 /**
- * The one place the version 1.0.0 rules are checked against values written
- * out a second time, so a slip in the fixture cannot go unnoticed.
+ * Checks the rules that legacyRules() builds against values typed out a
+ * second time here, so a typing mistake in legacyRules() is caught.
  */
 test("legacyRules() - it builds the rules version 1.0.0 stored", () => {
     const rules = legacyRules({ privateEnabled: true, allowedIps: ["8.8.8.8"] });

@@ -1,24 +1,27 @@
 /**
- * @file Test helpers: an in-memory stand-in for chrome.declarativeNetRequest and a
- * small evaluator that decides what Chrome would do with a URL.
+ * @file Test helpers: a fake chrome.declarativeNetRequest that keeps its rules
+ * in memory, and a function that works out whether Chrome would block or
+ * allow a URL.
  */
 
 import { ACTION, RESOURCE_TYPE } from "../extension/lib/rules.js";
 
 /**
- * The given rules in id order.
+ * Returns a copy of the rules sorted by id, lowest first.
  */
 export const byId = (rules) => [...rules].sort((a, b) => a.id - b.id);
 
 /**
- * The action types this extension has ever stored. Chrome knows others, but
- * they need extra fields, so a rule using one here would be a mistake.
+ * The action types this extension has ever saved in a rule. Chrome has
+ * others, but the extension never uses them, so the fake below treats any
+ * other type as a mistake.
  */
 const KNOWN_ACTIONS = ["block", "allow", "allowAllRequests"];
 
 /**
- * Throws for a rule Chrome would refuse to store. Chrome checks more than
- * this; these are the mistakes a change to the rule builders could make.
+ * Throws an error if Chrome would refuse to save the rule. It does not check
+ * everything Chrome checks, only the mistakes a change to
+ * extension/lib/rules.js could make.
  */
 function assertStorable(rule) {
     const { regexFilter, urlFilter, resourceTypes } = rule.condition ?? {};
@@ -53,8 +56,9 @@ function assertStorable(rule) {
 }
 
 /**
- * The rules that result from an update, applied the way Chrome applies it:
- * removals first, then additions, and one bad or repeated rule fails the lot.
+ * Returns the list of rules after an update, working in the order Chrome
+ * does: remove first, then add. Like Chrome, it throws and changes nothing if
+ * any rule being added is invalid or its id is already taken.
  */
 export function applyUpdate(rules, { removeRuleIds = [], addRules = [] } = {}) {
     const next = rules.filter((rule) => !removeRuleIds.includes(rule.id));
@@ -73,8 +77,9 @@ export function applyUpdate(rules, { removeRuleIds = [], addRules = [] } = {}) {
 }
 
 /**
- * Mimics the parts of chrome.declarativeNetRequest the extension uses.
- * Calls resolve asynchronously so that races between callers can show up.
+ * Creates a fake chrome.declarativeNetRequest with only the methods the
+ * extension uses. Each call finishes a moment later, as it does in Chrome, so
+ * a test can catch two changes that run at the same time.
  */
 export function createFakeRulesApi(initialRules = []) {
     let rules = structuredClone(initialRules);
@@ -123,10 +128,11 @@ export function createFakeRulesApi(initialRules = []) {
 }
 
 /**
- * Decides what Chrome would do with a request, as ACTION.ALLOW or
- * ACTION.BLOCK: the highest priority matching rule wins. The URL is
- * normalised first, as Chrome does, so other spellings of an address (hex,
- * octal, a single number) count. Only regexFilter rules are understood.
+ * Works out whether Chrome would allow or block a URL under the given rules,
+ * and returns ACTION.ALLOW or ACTION.BLOCK. The matching rule with the highest
+ * priority wins. The URL is first rewritten the way Chrome rewrites it, so
+ * http://0x7f.1/ is treated as http://127.0.0.1/. Every rule needs a
+ * regexFilter: urlFilter rules are not supported.
  */
 export function decide(rules, rawUrl, resourceType = RESOURCE_TYPE.MAIN_FRAME) {
     const url = new URL(rawUrl).href;
@@ -169,10 +175,10 @@ export function decide(rules, rawUrl, resourceType = RESOURCE_TYPE.MAIN_FRAME) {
 }
 
 /**
- * The dynamic rules exactly as version 1.0.0 created them, written out by
- * hand as a record that does not depend on the current constants.
- * `allowedIps` get ids 29, 30, ... in order; `userRules` lets a test choose
- * the ids itself, as { id, ip } pairs.
+ * Builds the rules that version 1.0.0 saved in Chrome. Every value is typed
+ * out by hand, so the result stays the same if today's constants change.
+ * `allowedIps` are given the ids 29, 30 and so on. To choose the ids, pass
+ * `userRules` as { id, ip } pairs instead.
  */
 export function legacyRules({ privateEnabled = false, allowedIps = [], userRules = [] } = {}) {
     const privatePatterns = [

@@ -1,5 +1,6 @@
 /**
- * @file House rules for this repository, checked mechanically.
+ * @file Tests that check the repository follows its own house rules, such as
+ * no em dashes anywhere and braces around the body of every if.
  */
 
 import { it } from "node:test";
@@ -11,14 +12,15 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../", import.meta.url));
 
 /**
- * The kinds of file the house rules cover.
+ * The file extensions these tests read. A file of any other kind is skipped.
  */
 const TEXT_EXTENSIONS = [".js", ".json", ".md", ".html", ".css", ".yml", ".yaml"];
 
 /**
- * Every text file in the repository, as a path relative to its root with
- * forward slashes. Dot-folders other than .github are skipped, so editor
- * and git folders are left alone.
+ * Lists every text file in the repository. Each path starts at the
+ * repository's root and uses forward slashes. Folders whose name starts with
+ * a dot are skipped, apart from .github, so editor and git folders are left
+ * alone.
  *
  * @param {string} [folder]
  * @returns {string[]}
@@ -39,7 +41,7 @@ function textFilesUnder(folder = "") {
 const read = (path) => readFileSync(join(root, path), "utf8");
 
 /**
- * The lines of a file, whichever kind of line ending it uses.
+ * Splits a file's text into lines. Works for Windows and Unix line endings.
  */
 const linesOf = (source) => source.replaceAll("\r\n", "\n").split("\n");
 
@@ -50,8 +52,8 @@ const linesOf = (source) => source.replaceAll("\r\n", "\n").split("\n");
 const isCommentLine = (line) => ["//", "/*", "*"].some((marker) => line.trimStart().startsWith(marker));
 
 /**
- * The line without a comment at its end. The comment must be written
- * " // " with a space on each side, so the "//" in a URL does not count.
+ * Removes a comment from the end of a line of code. Only " // " with a space
+ * on each side counts as the start of one, so the "//" in a URL is left alone.
  */
 const withoutTrailingComment = (line) => {
     const at = line.indexOf(" // ");
@@ -76,7 +78,7 @@ const TEST_FOLDER = "test/";
 const TEST_SUFFIX = ".test.js";
 
 /**
- * Everything Chrome is given lives in extension/, and nothing else does.
+ * The scripts that ship in the extension: every .js file under extension/.
  */
 const shippedFiles = everyFile.filter((path) => path.startsWith("extension/") && path.endsWith(".js"));
 
@@ -90,8 +92,9 @@ const libFiles = shippedFiles.filter(
 const testFiles = everyFile.filter((path) => path.startsWith(TEST_FOLDER) && path.endsWith(TEST_SUFFIX));
 
 /**
- * test/ mirrors extension/: test/lib/rules.test.js is the test for
- * extension/lib/rules.js. The middle of the path ("lib/rules") is kept.
+ * Works out which file in extension/ a test file is for. The test folder is
+ * laid out the same way as extension/, so test/lib/rules.test.js gives
+ * extension/lib/rules.js.
  */
 const libFor = (testFile) => `extension/${testFile.slice(TEST_FOLDER.length, -TEST_SUFFIX.length)}.js`;
 
@@ -112,18 +115,20 @@ const TEST_CALL = /^\s*test(?:\.\w+)?\(\s*(["'`])((?:\\.|(?!\1)[^\\])*)\1/gm;
 const NAMED_FUNCTION = /([A-Za-z_$][\w$]*)\(\)/g;
 
 /**
- * The title of every test(...) call, however it is quoted or indented, and
- * including variants such as test.skip(...).
+ * Returns the title of every test(...) call in a file's source.
  */
 const testTitles = (source) => [...source.matchAll(TEST_CALL)].map((match) => match[2]);
 
 /**
- * The functions a test title names before its " - ", without their brackets.
+ * Returns the function names at the start of a test title, before its " - ".
+ * For "addAllowedIp() & updateAllowedIp() - they ..." it returns addAllowedIp
+ * and updateAllowedIp.
  */
 const functionsNamedIn = (title) => [...title.split(" - ")[0].matchAll(NAMED_FUNCTION)].map((match) => match[1]);
 
 /**
- * The constants that own the fixed values, and the file each one lives in.
+ * Which file defines each constant that holds fixed values, such as ACTION.
+ * A test below checks those values are not typed out anywhere else.
  */
 const OWNERS = { "extension/lib/rules.js": ["ACTION", "RESOURCE_TYPE"], "extension/lib/store.js": ["ERROR"] };
 
