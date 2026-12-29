@@ -75,8 +75,8 @@ const ANY_IPV4 = String.raw`(?:${OCTET}\.){3}${OCTET}`;
  * Chrome refuses any regexFilter whose compiled form is larger than 2KB, and
  * a refused rule would stop every rule from being installed. Repetition
  * counts such as \d{1,3} are costly, so this pattern uses \d+ and shares the
- * last two octets between the ranges. Measured with RE2 it needs about 70%
- * of the limit, which leaves headroom. Measure again before adding a range.
+ * last two octets between the ranges. Before changing it, check the new
+ * pattern with chrome.declarativeNetRequest.isRegexSupported in Chrome.
  */
 const PRIVATE_IPV4 = String.raw`(?:10\.\d+|172\.(?:1[6-9]|2\d|3[01])|192\.168)\.\d+\.\d+`;
 
