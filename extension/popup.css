@@ -319,15 +319,19 @@ ul {
     opacity: 1;
 }
 
-.field:read-only {
-    border-color: transparent;
-    background-color: transparent;
-}
-
 .field:focus-visible {
     outline: none;
     border-color: var(--accent);
     box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+.field:read-only,
+.field:read-only:focus-visible {
+    border-color: transparent;
+    background-color: transparent;
+    box-shadow: none;
+    caret-color: transparent;
+    cursor: default;
 }
 
 .field[aria-invalid="true"] {

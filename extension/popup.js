@@ -85,6 +85,10 @@ function allowedIpRow({ id, ip }) {
     input.classList.add("field");
     input.setAttribute("aria-label", "Allowed IP address");
 
+    // Keeps the Tab key off the address until Edit is pressed. The text can
+    // still be selected with the mouse and copied.
+    input.tabIndex = -1;
+
     const rowError = document.createElement("p");
     rowError.setAttribute("role", "alert");
     rowError.classList.add("error", "rowError");
@@ -119,6 +123,7 @@ function allowedIpRow({ id, ip }) {
 
     editBtn.addEventListener("click", () => {
         input.readOnly = false;
+        input.tabIndex = 0;
         input.focus();
         editBtn.classList.add("hidden");
         saveBtn.classList.remove("hidden");
