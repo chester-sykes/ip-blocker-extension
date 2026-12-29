@@ -1,137 +1,393 @@
-.container {
-  width: 18rem;
-  padding: 1rem 2rem;;
-  font-family: Verdana, Geneva, Tahoma, sans-serif;
-}  
+/* Sets the colours for the light theme. The dark theme below replaces most of them. */
+:root {
+    color-scheme: light dark;
 
-.flex {
-  display: flex;
+    --page: #f3f4f8;
+    --surface: #ffffff;
+    --border: #e1e3ee;
+    --text: #171a2b;
+    --muted: #5d6380;
+
+    --accent: #4338ca;
+    --on-accent: #ffffff;
+    --focus-ring: rgb(67 56 202 / 0.25);
+
+    --field-border: #7f85a3;
+    --switch-off: #7f85a3;
+
+    --btn-surface: #f3f4f8;
+    --btn-border: #dcdfec;
+    --btn-text: #2b2f55;
+    --btn-hover: #e6e8f2;
+
+    --danger: #b91c1c;
+    --danger-ring: rgb(185 28 28 / 0.2);
+    --danger-surface: #fff1f0;
+    --danger-border: #f1c9c9;
+    --danger-hover: #fdecec;
+
+    --header-from: #1c1f4a;
+    --header-to: #2f2a8c;
+    --header-text: #ffffff;
+
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 }
 
-.flex-col	{
-  flex-direction: column;
+@media (prefers-color-scheme: dark) {
+    :root {
+        --page: #14152b;
+        --surface: #1e2040;
+        --border: #2f3260;
+        --text: #eceefb;
+        --muted: #a0a5c4;
+
+        --accent: #8b83ff;
+        --on-accent: #12132a;
+        --focus-ring: rgb(139 131 255 / 0.35);
+
+        --field-border: #6c72a3;
+        --switch-off: #6c72a3;
+
+        --btn-surface: #2a2d57;
+        --btn-border: #3a3e74;
+        --btn-text: #dfe2fb;
+        --btn-hover: #343868;
+
+        --danger: #fca5a5;
+        --danger-ring: rgb(252 165 165 / 0.25);
+        --danger-surface: #3a1a1f;
+        --danger-border: #7a3440;
+        --danger-hover: #33192a;
+
+        --header-from: #23265e;
+        --header-to: #3d36ad;
+    }
 }
 
-.gap-y-4 {
-  row-gap: 1rem;
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    width: 20rem;
+    background-color: var(--page);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 0.8125rem;
+    line-height: 1.4;
+}
+
+h1,
+h2,
+p,
+ul {
+    margin: 0;
+    padding: 0;
 }
 
 .hidden {
-  display: none;
+    display: none;
 }
 
-html,body {
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  height: fit-content;
+:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
 }
 
+/* Lays out the header, which shows the name and whether blocking is working. */
 
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.875rem 1rem;
+    background-image: linear-gradient(135deg, var(--header-from), var(--header-to));
+    color: var(--header-text);
+}
+
+.title {
+    font-size: 0.9375rem;
+    font-weight: 650;
+}
+
+.status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.1875rem 0.5625rem 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background-color: rgb(255 255 255 / 0.14);
+    color: #d5f7df;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.status::before {
+    content: "";
+    width: 0.4375rem;
+    height: 0.4375rem;
+    border-radius: 50%;
+    background-color: #4ade80;
+}
+
+.status.statusOff {
+    background-color: #fee2e2;
+    color: #991b1b;
+}
+
+.status.statusOff::before {
+    background-color: #dc2626;
+}
+
+.status.hidden {
+    display: none;
+}
+
+/* Lays out the content: the warning, the private address setting and the allow list. */
+
+.content {
+    display: flex;
+    flex-direction: column;
+    gap: 0.875rem;
+    padding: 0.875rem 1rem 1rem;
+}
+
+.card {
+    border: 1px solid var(--border);
+    border-radius: 0.625rem;
+    background-color: var(--surface);
+}
+
+.warning {
+    padding: 0.625rem 0.75rem;
+    border: 1px solid var(--danger-border);
+    border-radius: 0.625rem;
+    background-color: var(--danger-surface);
+    color: var(--danger);
+}
+
+.hint {
+    color: var(--muted);
+    font-size: 0.75rem;
+}
+
+.error {
+    color: var(--danger);
+    font-size: 0.75rem;
+}
+
+.error:empty {
+    display: none;
+}
+
+/* Draws the private address checkbox as a switch. */
+
+.setting {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem;
+}
+
+.settingText {
+    flex: 1;
+}
+
+.settingLabel {
+    display: block;
+    margin-bottom: 0.125rem;
+    font-size: 0.84375rem;
+    font-weight: 600;
+}
+
+.switch {
+    appearance: none;
+    flex: none;
+    position: relative;
+    width: 2.25rem;
+    height: 1.25rem;
+    margin: 0;
+    border-radius: 999px;
+    background-color: var(--switch-off);
+    cursor: pointer;
+}
+
+.switch::before {
+    content: "";
+    position: absolute;
+    top: 0.125rem;
+    left: 0.125rem;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 50%;
+    background-color: #ffffff;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+}
+
+.switch:checked {
+    background-color: var(--accent);
+}
+
+.switch:checked::before {
+    transform: translateX(1rem);
+}
+
+/* Lays out the allow list: one card for each address, then the form that adds one. */
+
+.allowList {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.listHeading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+}
+
+.listHeading h2 {
+    font-size: 0.84375rem;
+    font-weight: 600;
+}
+
+.count {
+    color: var(--muted);
+    font-size: 0.75rem;
+}
 
 #allowedIpList {
-  gap: 0.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    max-height: 15rem;
+    overflow-y: auto;
+    list-style-type: none;
 }
 
-#allowedIpList {
-  margin: 0;
-  padding: 0;
+#allowedIpList:empty {
+    display: none;
+}
+
+.allowedIpRow {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.3125rem 0.375rem;
+}
+
+.rowError {
+    padding: 0.25rem 0.25rem 0.125rem 0.875rem;
 }
 
 #newIpForm {
-  margin: 0;
+    display: flex;
+    gap: 0.375rem;
+    margin: 0;
 }
 
-#errorMessage {
-  margin: 0;
+/* Styles the text fields. The address in a row looks like plain text until it is edited. */
+
+.field {
+    flex: 1;
+    min-width: 0;
+    padding: 0.375rem 0.5rem;
+    border: 1px solid var(--field-border);
+    border-radius: 0.5rem;
+    background-color: var(--surface);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 0.8125rem;
 }
 
-#statusMessage {
-  margin: 0 0 1rem 0;
-  padding: 0.5rem;
-  border-radius: 0.25rem;
-  background-color: #fde8e8;
-  color: #8a1c1c;
+.field::placeholder {
+    color: var(--muted);
+    opacity: 1;
 }
 
-p, label {
-  margin: 0;
+.field:read-only {
+    border-color: transparent;
+    background-color: transparent;
 }
 
-#privateIPContainer {
-  padding-bottom: 1rem;
-  gap: 1rem;
-  align-items: center;
+.field:focus-visible {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
-#enablePrivateIps {
-  font-size: 1.25rem;
+.field[aria-invalid="true"] {
+    border-color: var(--danger);
+    box-shadow: 0 0 0 3px var(--danger-ring);
 }
 
-#privateIpCheckbox {
-  width: 18px;
-  height: 18px;
+/* Styles the buttons. Remove is red, and Save and Add use the accent colour. */
+
+.btn {
+    flex: none;
+    padding: 0.3125rem 0.5625rem;
+    border: 1px solid var(--btn-border);
+    border-radius: 0.375rem;
+    background-color: var(--btn-surface);
+    color: var(--btn-text);
+    font-family: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
 }
 
-
-
-.btn { 
-  border: none;
-  border-radius: 0.25rem;
-  padding: 0.3rem;
-  color: white;
-  transition: all 0.25s;
-  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+.btn:hover {
+    background-color: var(--btn-hover);
 }
 
-
-.deleteBtn {
-  background-color: #ff8181;
-}
-.deleteBtn:hover {
-  background-color: #f73030;
+.btn.hidden {
+    display: none;
 }
 
-.editBtn {
-  background-color: #399ebf;
-}
-.editBtn:hover {
-  background-color: #3973bf;
-}
-
-.saveBtn {
-  background-color: #81d381;
-}
-.saveBtn:hover {
-  background-color: #19b119;
+.removeBtn {
+    border-color: var(--danger-border);
+    background-color: var(--surface);
+    color: var(--danger);
 }
 
-.submitBtn {
-  background-color: #1a48df;
-}
-.submitBtn:hover {
-  background-color: #3973bf;
+.removeBtn:hover {
+    background-color: var(--danger-hover);
 }
 
-.AllowedIPAndBtns {
-  display: flex;
-  gap: 0.25rem;
+.saveBtn,
+.primaryBtn {
+    border-color: var(--accent);
+    background-color: var(--accent);
+    color: var(--on-accent);
 }
 
-li {
-  display: flex;
-  flex-direction: column;
-  list-style-type: none;
-  gap: 0.25rem;
+.saveBtn:hover,
+.primaryBtn:hover {
+    background-color: var(--accent);
+    filter: brightness(1.1);
 }
 
-input {
-  border-radius: 0.25rem;
-  border: 1px solid #b3bbb3;
-  padding: 0.25rem;
+.primaryBtn {
+    padding: 0.375rem 0.875rem;
+    border-radius: 0.5rem;
+    font-size: 0.8125rem;
 }
 
-#newIpInput {
-  height: 24.59px;
+@media (prefers-reduced-motion: no-preference) {
+    .btn,
+    .switch {
+        transition: background-color 0.15s, filter 0.15s;
+    }
 
+    .switch::before {
+        transition: transform 0.15s;
+    }
 }
