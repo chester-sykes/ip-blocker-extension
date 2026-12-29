@@ -13,7 +13,7 @@ A Chrome extension for people who deal with possibly malicious IP addresses. It 
 ## Options
 Both are in the popup, so you don't have to disable the extension to reach an address you trust.
 
-- **Enable private IPs** allows these addresses, none of which can be reached from the internet: the three RFC 1918 ranges (`10.x.x.x`, `172.16.x.x` to `172.31.x.x` and `192.168.x.x`), loopback (`127.x.x.x` and `[::1]`) and link-local (`169.254.x.x`). Other IPv6 addresses stay blocked, including private ones such as `[fd00::1]` and `[fe80::1]`.
+- **Allow private addresses** allows these addresses, none of which can be reached from the internet: the three RFC 1918 ranges (`10.x.x.x`, `172.16.x.x` to `172.31.x.x` and `192.168.x.x`), loopback (`127.x.x.x` and `[::1]`) and link-local (`169.254.x.x`). Other IPv6 addresses stay blocked, including private ones such as `[fd00::1]` and `[fe80::1]`.
 - **The allow list** holds individual IPv4 addresses, written without leading zeros. An entry allows exactly that address. IPv6 addresses cannot be added.
 
 If the extension cannot set up its blocking rules, the toolbar icon shows a red `!` and the popup explains what happened.
