@@ -205,15 +205,21 @@ export function ipFromUserRule(candidate) {
     let ip = null;
 
     if (typeof regexFilter === "string") {
+        // A rule saved by this version. Its pattern is a whole URL pattern
+        // with the address in the middle, so find every address in it.
         const found = regexFilter.match(ESCAPED_IPV4) ?? [];
 
+        // Exactly one address means it is a user rule. The pattern holds it
+        // as 1\.2\.3\.4, so take the backslashes out to get 1.2.3.4.
         if (found.length === 1) {
             ip = found[0].replaceAll(String.raw`\.`, ".");
         }
     } else if (typeof urlFilter === "string") {
+        // A rule saved by version 1.0.0, which stored the address as it is.
         ip = urlFilter;
     }
 
+    // Anything that is not a real address by now is not a user rule.
     return isValidIpv4(ip) ? ip : null;
 }
 
