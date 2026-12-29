@@ -1,0 +1,9 @@
+{
+    "extends": "../jsconfig.json",
+    "compilerOptions": {
+        "skipLibCheck": false,
+        "lib": ["es2023"],
+        "types": ["node"]
+    },
+    "include": ["."]
+}

@@ -11,6 +11,7 @@ Notable changes to IP Blocker, newest first. The format follows [Keep a Changelo
 - A red `!` on the toolbar icon, and a message in the popup, if the blocking rules could not be set up.
 - Error messages in the popup when a change could not be saved or the allow list could not be loaded.
 - Unit tests (`npm test`) and a GitHub Actions workflow that runs them.
+- A type check of the JSDoc types (`npm run typecheck`), run by the same workflow.
 
 ### Changed
 - Rules match on the host of the URL only. An allow list entry allows exactly that address, and the private IP option allows only whole addresses in its ranges. Before, an address appearing elsewhere in a URL, or inside a longer address, could also match.

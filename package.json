@@ -6,6 +6,12 @@
     "node": ">=22"
   },
   "scripts": {
-    "test": "node --test \"test/**/*.test.js\""
+    "test": "node --test \"test/**/*.test.js\"",
+    "typecheck": "tsc --project jsconfig.json && tsc --project test/jsconfig.json"
+  },
+  "devDependencies": {
+    "@types/chrome": "0.3.10",
+    "@types/node": "22.20.8",
+    "typescript": "7.1.2"
   }
 }

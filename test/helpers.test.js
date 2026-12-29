@@ -33,6 +33,7 @@ test("applyUpdate() - it refuses a rule Chrome would not store", () => {
         "no action": { ...allowExample, action: undefined },
         "an empty resourceTypes list": { ...allowExample, condition: { ...allowExample.condition, resourceTypes: [] } },
         "resourceTypes that is not a list": { ...allowExample, condition: { ...allowExample.condition, resourceTypes: "main_frame" } },
+        "a resource type that is not a string": { ...allowExample, condition: { ...allowExample.condition, resourceTypes: [1] } },
         "both kinds of filter": { ...allowExample, condition: { ...allowExample.condition, urlFilter: "example.com" } },
         "a pattern that does not compile": { ...allowExample, condition: { ...allowExample.condition, regexFilter: "(" } },
     };
@@ -130,6 +131,15 @@ test("decide() - it lets allow beat block when priorities tie, whichever comes f
     assert.equal(decide([allowAtSamePriority, blockAll], "http://example.com/"), "allow");
 });
 
+test("decide() - it gives a rule with no priority the priority 1, as Chrome does", () => {
+    const { priority, ...blockWithoutPriority } = blockAll;
+    const { priority: unused, ...allowWithoutPriority } = allowExample;
+
+    assert.equal(decide([blockWithoutPriority, { ...allowExample, priority: 1 }], "http://example.com/"), "allow");
+    assert.equal(decide([allowWithoutPriority, { ...blockAll, priority: 1 }], "http://example.com/"), "allow");
+    assert.equal(decide([allowWithoutPriority, { ...blockAll, priority: 2 }], "http://example.com/"), "block");
+});
+
 test("decide() - it matches without regard to case", () => {
     const blockAdmin = { ...blockAll, condition: { ...blockAll.condition, regexFilter: "^https?://example\\.org/admin" } };
 
@@ -140,6 +150,12 @@ test("decide() - it counts every action except block as allow", () => {
     const allowAllRequests = { ...allowExample, action: { type: "allowAllRequests" } };
 
     assert.equal(decide([blockAll, allowAllRequests], "http://example.com/"), "allow");
+});
+
+test("decide() - it refuses a rule with no action", () => {
+    const { action, ...withoutAction } = blockAll;
+
+    assert.throws(() => decide([withoutAction], "http://example.org/"), /no action/);
 });
 
 test("decide() - it refuses a rule with no regexFilter", () => {
@@ -154,8 +170,22 @@ test("decide() - it refuses a rule with no regexFilter", () => {
  */
 test("legacyRules() - it builds the rules version 1.0.0 stored", () => {
     const rules = legacyRules({ privateEnabled: true, allowedIps: ["8.8.8.8"] });
+
+    /**
+     * @param {number} id
+     */
     const rule = (id) => rules.find((candidate) => candidate.id === id);
+
+    /**
+     * @param {number} id
+     * @param {string} urlFilter
+     */
     const privateRule = (id, urlFilter) => ({ id, priority: 2, action: { type: "allowAllRequests" }, condition: { urlFilter, resourceTypes: ["main_frame"] } });
+
+    /**
+     * @param {number} id
+     * @param {string} urlFilter
+     */
     const blockRule = (id, urlFilter) => ({ id, priority: 1, action: { type: "block" }, condition: { urlFilter, resourceTypes: ["main_frame"] } });
 
     assert.deepEqual(rules.map((candidate) => candidate.id), Array.from({ length: 29 }, (_, index) => index + 1));
@@ -175,5 +205,5 @@ test("legacyRules() - it leaves the private rules out unless asked, and lets a t
     const rules = legacyRules({ userRules: [{ id: 40, ip: "1.1.1.1" }] });
 
     assert.deepEqual(rules.map((candidate) => candidate.id), [19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 40]);
-    assert.equal(rules.at(-1).condition.urlFilter, "1.1.1.1");
+    assert.equal(rules.at(-1)?.condition?.urlFilter, "1.1.1.1");
 });

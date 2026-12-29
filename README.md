@@ -40,6 +40,15 @@ npm test
 - `extension/lib/badge.js` shows the warning on the toolbar icon.
 - `extension/popup.js` and `extension/background.js` are thin wrappers around those files.
 
+The types are written as JSDoc comments (`@typedef`, `@param`, `@returns`) and checked by TypeScript in strict mode, so they cannot drift from the code. Nothing is compiled: the check only reads the files. TypeScript and the types for Node and Chrome are the only dependencies, they are development-only, and none of it ends up in `extension/`:
+
+```
+npm ci
+npm run typecheck
+```
+
+The check runs twice. `jsconfig.json` checks `extension/` with the browser's globals and none of Node's, and `test/jsconfig.json` checks the tests, and the files they import, with Node's globals and none of the browser's. The `chrome` global is typed by `@types/chrome`, so a rule or a call that Chrome's own types refuse fails the check.
+
 Conventions (`test/arch.test.js` checks the ones that can be checked mechanically):
 
 - A test of one function is written with `test(...)` and named `functionName() - it ...`. A test that is not about one function uses `it(...)` with a plain title. There are no `describe` blocks, and each file in `extension/lib/` has a test file of the same name in `test/lib/` that names every function it exports. When one test runs over a list of inputs, each case has a name unless the value itself says why it is there (a URL, for example).

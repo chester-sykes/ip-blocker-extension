@@ -6,8 +6,30 @@
 
 import { ACTION, RESOURCE_TYPE } from "../extension/lib/rules.js";
 
+/** @typedef {import("../extension/lib/rules.js").Rule} Rule */
+/** @typedef {import("../extension/lib/store.js").AllowedIp} AllowedIp */
+
+/**
+ * A rule that a test asks the fake to store. It can be wrong in ways a Rule
+ * cannot, because refusing those mistakes is what the fake is for.
+ *
+ * @typedef {object} UncheckedRule
+ * @property {number} id
+ * @property {number} [priority]
+ * @property {{ type: string }} [action]
+ * @property {{ regexFilter?: string, urlFilter?: string, resourceTypes?: unknown }} [condition]
+ */
+
+/**
+ * The argument for the fake's updateDynamicRules, and for applyUpdate.
+ *
+ * @typedef {{ removeRuleIds?: number[], addRules?: UncheckedRule[] }} UncheckedUpdate
+ */
+
 /**
  * Returns a copy of the rules sorted by id, lowest first.
+ *
+ * @param {Rule[]} rules
  */
 export const byId = (rules) => [...rules].sort((a, b) => a.id - b.id);
 
@@ -22,9 +44,13 @@ const KNOWN_ACTIONS = ["block", "allow", "allowAllRequests"];
  * Throws an error if Chrome would refuse to save the rule. It does not check
  * everything Chrome checks, only the mistakes a change to
  * extension/lib/rules.js could make.
+ *
+ * @param {UncheckedRule} rule
+ * @returns {asserts rule is Rule}
  */
 function assertStorable(rule) {
     const { regexFilter, urlFilter, resourceTypes } = rule.condition ?? {};
+    const type = rule.action?.type;
 
     if (!Number.isInteger(rule.id) || rule.id < 1) {
         throw new Error(`invalid rule id ${rule.id}`);
@@ -34,12 +60,16 @@ function assertStorable(rule) {
         throw new Error(`rule ${rule.id} has an invalid priority`);
     }
 
-    if (!KNOWN_ACTIONS.includes(rule.action?.type)) {
+    if (type === undefined || !KNOWN_ACTIONS.includes(type)) {
         throw new Error(`rule ${rule.id} has an unknown action type`);
     }
 
     if (resourceTypes !== undefined && (!Array.isArray(resourceTypes) || resourceTypes.length === 0)) {
         throw new Error(`rule ${rule.id} has an empty resourceTypes list`);
+    }
+
+    if (resourceTypes !== undefined && !resourceTypes.every((resourceType) => typeof resourceType === "string")) {
+        throw new Error(`rule ${rule.id} has a resource type that is not a string`);
     }
 
     if (regexFilter !== undefined && urlFilter !== undefined) {
@@ -59,6 +89,10 @@ function assertStorable(rule) {
  * Returns the list of rules after an update, working in the order Chrome
  * does: remove first, then add. Like Chrome, it throws and changes nothing if
  * any rule being added is invalid or its id is already taken.
+ *
+ * @param {Rule[]} rules
+ * @param {UncheckedUpdate} [update]
+ * @returns {Rule[]}
  */
 export function applyUpdate(rules, { removeRuleIds = [], addRules = [] } = {}) {
     const next = rules.filter((rule) => !removeRuleIds.includes(rule.id));
@@ -80,6 +114,8 @@ export function applyUpdate(rules, { removeRuleIds = [], addRules = [] } = {}) {
  * Creates a fake chrome.declarativeNetRequest with only the methods the
  * extension uses. Each call finishes a moment later, as it does in Chrome, so
  * a test can catch two changes that run at the same time.
+ *
+ * @param {Rule[]} [initialRules]
  */
 export function createFakeRulesApi(initialRules = []) {
     let rules = structuredClone(initialRules);
@@ -106,6 +142,9 @@ export function createFakeRulesApi(initialRules = []) {
             return structuredClone(rules);
         },
 
+        /**
+         * @param {UncheckedUpdate} update
+         */
         async updateDynamicRules(update) {
             await tick();
 
@@ -133,16 +172,30 @@ export function createFakeRulesApi(initialRules = []) {
  * priority wins. The URL is first rewritten the way Chrome rewrites it, so
  * http://0x7f.1/ is treated as http://127.0.0.1/. Every rule needs a
  * regexFilter: urlFilter rules are not supported.
+ *
+ * @param {Rule[]} rules
+ * @param {string} rawUrl
+ * @param {string} [resourceType]
+ * @returns {string}
  */
 export function decide(rules, rawUrl, resourceType = RESOURCE_TYPE.MAIN_FRAME) {
     const url = new URL(rawUrl).href;
+
+    /** @type {{ priority: number, isAllow: boolean } | null} */
     let winner = null;
 
     for (const rule of rules) {
-        const { regexFilter, resourceTypes } = rule.condition;
+        const { regexFilter, resourceTypes } = rule.condition ?? {};
+
+        // Chrome gives a rule that has no priority the priority 1.
+        const priority = rule.priority ?? 1;
 
         if (typeof regexFilter !== "string") {
             throw new Error(`rule ${rule.id} has no regexFilter`);
+        }
+
+        if (rule.action === undefined) {
+            throw new Error(`rule ${rule.id} has no action`);
         }
 
         // With no list, Chrome applies a rule to everything except a
@@ -164,10 +217,10 @@ export function decide(rules, rawUrl, resourceType = RESOURCE_TYPE.MAIN_FRAME) {
         // Allow beats block when priorities tie.
         if (
             winner === null ||
-            rule.priority > winner.priority ||
-            (rule.priority === winner.priority && isAllow && !winner.isAllow)
+            priority > winner.priority ||
+            (priority === winner.priority && isAllow && !winner.isAllow)
         ) {
-            winner = { priority: rule.priority, isAllow };
+            winner = { priority, isAllow };
         }
     }
 
@@ -179,6 +232,9 @@ export function decide(rules, rawUrl, resourceType = RESOURCE_TYPE.MAIN_FRAME) {
  * out by hand, so the result stays the same if today's constants change.
  * `allowedIps` are given the ids 29, 30 and so on. To choose the ids, pass
  * `userRules` as { id, ip } pairs instead.
+ *
+ * @param {{ privateEnabled?: boolean, allowedIps?: string[], userRules?: AllowedIp[] }} [options]
+ * @returns {Rule[]}
  */
 export function legacyRules({ privateEnabled = false, allowedIps = [], userRules = [] } = {}) {
     const privatePatterns = [
@@ -187,6 +243,7 @@ export function legacyRules({ privateEnabled = false, allowedIps = [], userRules
         ...Array.from({ length: 16 }, (_, i) => `*://172.${16 + i}.*.*`),
     ];
 
+    /** @type {Rule[]} */
     const rules = [];
 
     if (privateEnabled) {

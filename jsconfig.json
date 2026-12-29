@@ -1,0 +1,14 @@
+{
+    "compilerOptions": {
+        "allowJs": true,
+        "checkJs": true,
+        "strict": true,
+        "noEmit": true,
+        "skipLibCheck": false,
+        "target": "es2023",
+        "lib": ["es2023", "dom"],
+        "module": "nodenext",
+        "types": ["chrome"]
+    },
+    "include": ["extension"]
+}

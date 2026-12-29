@@ -21,12 +21,23 @@ import {
 } from "../../extension/lib/rules.js";
 import { applyUpdate, byId, decide, legacyRules } from "../helpers.js";
 
+/** @typedef {import("../../extension/lib/rules.js").Rule} Rule */
+/** @typedef {import("../../extension/lib/rules.js").BuiltRule} BuiltRule */
+
+/**
+ * @param {Rule[]} rules
+ * @param {string[]} urls
+ */
 const assertBlocked = (rules, urls) => {
     for (const url of urls) {
         assert.equal(decide(rules, url), ACTION.BLOCK, `expected BLOCK for ${url}`);
     }
 };
 
+/**
+ * @param {Rule[]} rules
+ * @param {string[]} urls
+ */
 const assertAllowed = (rules, urls) => {
     for (const url of urls) {
         assert.equal(decide(rules, url), ACTION.ALLOW, `expected ALLOW for ${url}`);
@@ -37,6 +48,9 @@ const assertAllowed = (rules, urls) => {
  * Returns a copy of a rule with its pattern swapped for another one. Tests
  * use it to make a rule that looks like one saved by a different version of
  * the extension, which wrote its patterns another way.
+ *
+ * @param {Rule} rule
+ * @param {string} regexFilter
  */
 const withPattern = (rule, regexFilter) => ({ ...rule, condition: { ...rule.condition, regexFilter } });
 
@@ -44,6 +58,8 @@ const withPattern = (rule, regexFilter) => ({ ...rule, condition: { ...rule.cond
  * Runs planSync on a list of stored rules and returns what Chrome would hold
  * afterwards, sorted by id. If planSync finds nothing to change, the list
  * comes back as it was.
+ *
+ * @param {Rule[]} rules
  */
 const afterSync = (rules) => {
     const plan = planSync(rules);
@@ -150,6 +166,9 @@ const [rfc1918Rule] = privateAllowRules();
  * True if the pattern of any of the rules matches the URL. Unlike decide(),
  * it tells "an allow rule matched" apart from "nothing matched". The "i"
  * makes each pattern ignore upper and lower case, because Chrome does.
+ *
+ * @param {BuiltRule[]} rules
+ * @param {string} url
  */
 const matchesAny = (rules, url) => rules.some((rule) => new RegExp(rule.condition.regexFilter, "i").test(url));
 
@@ -230,6 +249,9 @@ test("privateAllowRules() - it keeps addresses just outside the loopback and lin
 });
 
 test("privateAllowRules() - it does not match a hostname that merely starts like one of its addresses", () => {
+    /**
+     * @param {string} url
+     */
     const matches = (url) => matchesAny(privateAllowRules(), url);
 
     assert.equal(matches("http://10.0.0.1/"), true);
@@ -310,12 +332,10 @@ test("userAllowRule() - it allows other ways of writing the listed address, and 
 });
 
 test("userAllowRule() - it treats the dots as literal dots", () => {
-    // Turns the rule's pattern into a regular expression. The "i" makes it
-    // ignore upper and lower case, because Chrome does.
-    const pattern = new RegExp(withUser.at(-1).condition.regexFilter, "i");
+    const rules = [userAllowRule(FIRST_USER_RULE_ID, "10.0.0.1")];
 
-    assert.equal(pattern.test("http://10.0.0.1/"), true);
-    assert.equal(pattern.test("http://10a0b0c1/"), false);
+    assert.equal(matchesAny(rules, "http://10.0.0.1/"), true);
+    assert.equal(matchesAny(rules, "http://10a0b0c1/"), false);
 });
 
 test("userAllowRule() - it refuses to build a rule from anything but a valid address", () => {
@@ -328,7 +348,8 @@ test("userAllowRule() - it refuses to build a rule from anything but a valid add
     };
 
     for (const [name, bad] of Object.entries(cases)) {
-        assert.throws(() => userAllowRule(FIRST_USER_RULE_ID, bad), TypeError, name);
+        // The cast lets the test pass a value that the types do not allow.
+        assert.throws(() => userAllowRule(FIRST_USER_RULE_ID, /** @type {string} */ (bad)), TypeError, name);
     }
 });
 
@@ -355,6 +376,9 @@ test("isValidIpv4() - it accepts dotted-quad addresses", () => {
 
 test("isValidIpv4() - it accepts 0 to 255 in every position and nothing above", () => {
     for (let position = 0; position < 4; position++) {
+        /**
+         * @param {number} value
+         */
         const withOctet = (value) => [1, 2, 3, 4].map((n, i) => (i === position ? value : n)).join(".");
 
         for (let value = 0; value <= 255; value++) {
@@ -440,6 +464,9 @@ test("ipFromUserRule() - it recovers the IP from a version 1.0.0 rule", () => {
 });
 
 test("ipFromUserRule() - it recovers the IP from a rule whose pattern was built differently", () => {
+    /**
+     * @param {string} regexFilter
+     */
     const stored = (regexFilter) => withPattern(userAllowRule(40, "8.8.8.8"), regexFilter);
 
     // A pattern in a shorter style than the one this version saves. Matches
@@ -458,6 +485,9 @@ test("ipFromUserRule() - it recovers the IP from a rule whose pattern was built 
 });
 
 test("ipFromUserRule() - it returns null when a stored pattern does not hold exactly one address", () => {
+    /**
+     * @param {string} regexFilter
+     */
     const stored = (regexFilter) => withPattern(userAllowRule(40, "8.8.8.8"), regexFilter);
 
     // Patterns that do not stand for one allowed address. Each starts with
@@ -540,6 +570,9 @@ it("keeps the reserved ids and priorities that stored rules depend on", () => {
 });
 
 test("blockRules(), privateAllowRules() & userAllowRule() - they build rules with the priority, action and resource type each needs", () => {
+    /**
+     * @param {BuiltRule} rule
+     */
     const shape = (rule) => ({
         priority: rule.priority,
         action: rule.action,
@@ -674,6 +707,10 @@ test("isPrivateEnabled() - it recognises the private rule whichever allow action
 test("isPrivateEnabled() - it ignores version 1.0.0 patterns on rules that are not private allow rules", () => {
     const complete = legacyRules({ privateEnabled: true });
     const privateIds = new Set(complete.filter((rule) => rule.priority === 2).map((rule) => rule.id));
+
+    /**
+     * @param {Partial<Rule>} patch
+     */
     const change = (patch) => complete.map((rule) => (privateIds.has(rule.id) ? { ...rule, ...patch } : rule));
 
     assert.equal(isPrivateEnabled(change({ action: { type: ACTION.BLOCK } })), false);
@@ -760,6 +797,7 @@ test("planSync() - it replaces every stored rule in one update", () => {
 
     const plan = planSync(before);
 
+    assert.ok(plan);
     assert.deepEqual(plan.removeRuleIds, before.map((rule) => rule.id));
     assert.deepEqual(byId(plan.addRules), [...blockRules(), ...privateAllowRules(), userAllowRule(29, "8.8.8.8")]);
 });
