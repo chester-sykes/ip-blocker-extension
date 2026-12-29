@@ -6,25 +6,45 @@
         <title>IP Blocker</title>
     </head>
     <body>
-        <div class="container">
-            <div class="flex flex-col">
-                <p id="statusMessage" role="alert" class="hidden"></p>
-                <div class="flex" id="privateIPContainer">
-                    <input type="checkbox" id="privateIpCheckbox">
-                    <label id="enablePrivateIps" for="privateIpCheckbox">Enable Private IPs?</label>
+        <header class="header">
+            <svg class="mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 2.5 4 5.5v6c0 4.6 3.2 8.4 8 10 4.8-1.6 8-5.4 8-10v-6l-8-3Z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                <path d="m8.5 15.5 7-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+
+            <h1 class="title">IP Blocker</h1>
+            <p id="blockingStatus" class="status hidden"></p>
+        </header>
+
+        <main class="content">
+            <p id="statusMessage" role="alert" class="warning hidden"></p>
+
+            <div class="card setting">
+                <div class="settingText">
+                    <label for="privateIpCheckbox" class="settingLabel">Allow private addresses</label>
+                    <p id="privateIpHint" class="hint">Local network, loopback and link-local addresses, such as 192.168.1.1 and 127.0.0.1</p>
                 </div>
 
-                <div class="flex flex-col gap-y-4">
-                    <ul id="allowedIpList" class="flex flex-col"></ul>
-
-                    <form id="newIpForm">
-                        <input type="text" id="newIpInput" placeholder="Add new allowed IP" autocomplete="off" spellcheck="false">
-                        <input type="submit" id="newIpSubmit" class="btn submitBtn">
-                    </form>
-                    <p id="errorMessage" role="alert"></p>
-                </div>
+                <input type="checkbox" id="privateIpCheckbox" class="switch" aria-describedby="privateIpHint">
             </div>
-        </div>
+
+            <section class="allowList" aria-labelledby="allowedIpHeading">
+                <div class="listHeading">
+                    <h2 id="allowedIpHeading">Allowed addresses</h2>
+                    <span id="allowedIpCount" class="count"></span>
+                </div>
+
+                <p id="emptyListMessage" class="hint hidden">No addresses are allowed yet.</p>
+                <ul id="allowedIpList"></ul>
+
+                <form id="newIpForm">
+                    <input type="text" id="newIpInput" class="field" placeholder="Add an IPv4 address" aria-label="IPv4 address to allow" autocomplete="off" spellcheck="false">
+                    <button type="submit" id="newIpSubmit" class="btn primaryBtn">Add</button>
+                </form>
+
+                <p id="errorMessage" role="alert" class="error"></p>
+            </section>
+        </main>
 
         <script type="module" src="popup.js"></script>
     </body>

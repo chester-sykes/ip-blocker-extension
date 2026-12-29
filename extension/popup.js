@@ -26,6 +26,9 @@ const newIpForm = /** @type {HTMLFormElement} */ (document.getElementById("newIp
 const newIpInput = /** @type {HTMLInputElement} */ (document.getElementById("newIpInput"));
 const errorMessage = /** @type {HTMLElement} */ (document.getElementById("errorMessage"));
 const statusMessage = /** @type {HTMLElement} */ (document.getElementById("statusMessage"));
+const blockingStatus = /** @type {HTMLElement} */ (document.getElementById("blockingStatus"));
+const allowedIpCount = /** @type {HTMLElement} */ (document.getElementById("allowedIpCount"));
+const emptyListMessage = /** @type {HTMLElement} */ (document.getElementById("emptyListMessage"));
 
 const ERROR_TEXT = {
     [ERROR.INVALID]: "Please enter a valid IP address",
@@ -49,51 +52,78 @@ function button(label, ...classes) {
 }
 
 /**
+ * Shows an error under a field and marks the field as invalid, which draws
+ * it in red and tells a screen reader. An empty text clears both.
+ *
+ * @param {HTMLInputElement} field
+ * @param {HTMLElement} message
+ * @param {string} text
+ */
+function showFieldError(field, message, text) {
+    message.textContent = text;
+
+    if (text === "") {
+        field.removeAttribute("aria-invalid");
+    } else {
+        field.setAttribute("aria-invalid", "true");
+    }
+}
+
+/**
  * @param {AllowedIp} entry
  * @returns {HTMLLIElement}
  */
 function allowedIpRow({ id, ip }) {
     const li = document.createElement("li");
     const row = document.createElement("div");
-    row.classList.add("AllowedIPAndBtns");
+    row.classList.add("card", "allowedIpRow");
 
     const input = document.createElement("input");
     input.value = ip;
     input.readOnly = true;
     input.spellcheck = false;
+    input.classList.add("field");
+    input.setAttribute("aria-label", "Allowed IP address");
+
+    // Keeps the Tab key off the address until Edit is pressed. The text can
+    // still be selected with the mouse and copied.
+    input.tabIndex = -1;
 
     const rowError = document.createElement("p");
     rowError.setAttribute("role", "alert");
+    rowError.classList.add("error", "rowError");
 
     /**
      * @param {ErrorCode} error
      */
     const showRowError = (error) => {
-        rowError.textContent = ERROR_TEXT[error];
+        showFieldError(input, rowError, ERROR_TEXT[error]);
     };
 
     input.addEventListener("input", () => {
-        rowError.textContent = "";
+        showFieldError(input, rowError, "");
     });
 
-    const deleteBtn = button("Delete", "deleteBtn");
     const editBtn = button("Edit", "editBtn");
     const saveBtn = button("Save", "saveBtn", "hidden");
+    const removeBtn = button("Remove", "removeBtn");
 
-    // Rows are looked up by rule id, so Delete always removes the rule that
+    // Rows are looked up by rule id, so Remove always deletes the rule that
     // is stored now, whatever the address has been edited to.
-    deleteBtn.addEventListener("click", async () => {
+    removeBtn.addEventListener("click", async () => {
         const result = await removeAllowedIp(rulesApi, id);
 
         if (result.ok) {
             await renderAllowedIps();
         } else {
-            showRowError(result.error);
+            // The address itself is fine, so only the message is shown.
+            rowError.textContent = ERROR_TEXT[result.error];
         }
     });
 
     editBtn.addEventListener("click", () => {
         input.readOnly = false;
+        input.tabIndex = 0;
         input.focus();
         editBtn.classList.add("hidden");
         saveBtn.classList.remove("hidden");
@@ -109,7 +139,7 @@ function allowedIpRow({ id, ip }) {
         }
     });
 
-    row.append(input, deleteBtn, editBtn, saveBtn);
+    row.append(input, editBtn, saveBtn, removeBtn);
     li.append(row, rowError);
 
     return li;
@@ -123,7 +153,9 @@ async function renderAllowedIps() {
     try {
         const entries = await listAllowedIps(rulesApi);
         allowedIpList.replaceChildren(...entries.map(allowedIpRow));
-        errorMessage.textContent = "";
+        allowedIpCount.textContent = String(entries.length);
+        emptyListMessage.classList.toggle("hidden", entries.length > 0);
+        showFieldError(newIpInput, errorMessage, "");
     } catch (error) {
         console.error("IP Blocker: could not read the allow list", error);
         errorMessage.textContent = "The allow list could not be loaded";
@@ -146,16 +178,16 @@ newIpForm.addEventListener("submit", async (event) => {
         newIpInput.value = "";
         await renderAllowedIps();
     } else {
-        errorMessage.textContent = ERROR_TEXT[result.error];
+        showFieldError(newIpInput, errorMessage, ERROR_TEXT[result.error]);
     }
 });
 
 newIpInput.addEventListener("input", () => {
-    errorMessage.textContent = "";
+    showFieldError(newIpInput, errorMessage, "");
 });
 
 privateIpCheckbox.addEventListener("change", async () => {
-    errorMessage.textContent = "";
+    showFieldError(newIpInput, errorMessage, "");
     const result = await setPrivateAllowed(rulesApi, privateIpCheckbox.checked);
 
     if (!result.ok) {
@@ -177,6 +209,10 @@ async function start() {
         : "IP Blocker could not set up its blocking rules, so IP addresses may not be blocked. Try reloading the extension.";
 
     statusMessage.classList.toggle("hidden", active);
+
+    blockingStatus.textContent = active ? "Blocking on" : "Not blocking";
+    blockingStatus.classList.toggle("statusOff", !active);
+    blockingStatus.classList.remove("hidden");
 
     await Promise.all([showBlockingStatus(chrome.action, active), renderAllowedIps(), renderPrivateCheckbox()]);
 }
