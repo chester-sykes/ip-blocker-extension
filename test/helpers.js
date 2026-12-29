@@ -81,8 +81,13 @@ export function createFakeRulesApi(initialRules = []) {
     const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
     return {
+        // Set one of these to true to make the next write, or the next read,
+        // fail as if Chrome could not do it. Only that one call fails: the
+        // switch turns itself off again.
         failNextUpdate: false,
         failNextRead: false,
+
+        // How many writes have succeeded.
         updateCount: 0,
 
         async getDynamicRules() {
