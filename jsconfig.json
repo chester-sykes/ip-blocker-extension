@@ -4,11 +4,11 @@
         "checkJs": true,
         "strict": true,
         "noEmit": true,
+        "skipLibCheck": false,
         "target": "es2023",
-        "lib": ["es2023", "dom", "dom.iterable"],
+        "lib": ["es2023", "dom"],
         "module": "nodenext",
-        "moduleResolution": "nodenext",
-        "types": ["node"]
+        "types": []
     },
-    "include": ["extension", "test", "types"]
+    "include": ["extension", "types"]
 }

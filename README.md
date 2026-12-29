@@ -35,6 +35,11 @@ The rule logic lives in `extension/lib/` and has no dependency on the browser, s
 npm test
 ```
 
+- `extension/lib/rules.js` builds the blocking and allow rules and validates addresses.
+- `extension/lib/store.js` reads and writes the rules through `chrome.declarativeNetRequest`.
+- `extension/lib/badge.js` shows the warning on the toolbar icon.
+- `extension/popup.js` and `extension/background.js` are thin wrappers around those files.
+
 The types are written as JSDoc comments (`@typedef`, `@param`, `@returns`) and checked by TypeScript in strict mode, so they cannot drift from the code. Nothing is compiled: the check only reads the files. TypeScript and the types for Node are the only dependencies, they are development-only, and none of it ends up in `extension/`:
 
 ```
@@ -42,12 +47,7 @@ npm ci
 npm run typecheck
 ```
 
-The settings are in `jsconfig.json`. Chrome's `chrome` global is described in `types/chrome.d.ts`, which lists only the APIs the extension uses, so add to it when the code starts using another one.
-
-- `extension/lib/rules.js` builds the blocking and allow rules and validates addresses.
-- `extension/lib/store.js` reads and writes the rules through `chrome.declarativeNetRequest`.
-- `extension/lib/badge.js` shows the warning on the toolbar icon.
-- `extension/popup.js` and `extension/background.js` are thin wrappers around those files.
+The check runs twice. `jsconfig.json` checks `extension/` with the browser's globals and none of Node's, and `test/jsconfig.json` checks the tests, and the files they import, with Node's globals and none of the browser's. Chrome's `chrome` global is described in `types/chrome.d.ts`, which lists only the APIs the extension uses, so add to it when the code starts using another one.
 
 Conventions (`test/arch.test.js` checks the ones that can be checked mechanically):
 

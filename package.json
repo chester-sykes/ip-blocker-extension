@@ -7,7 +7,7 @@
   },
   "scripts": {
     "test": "node --test \"test/**/*.test.js\"",
-    "typecheck": "tsc --project jsconfig.json"
+    "typecheck": "tsc --project jsconfig.json && tsc --project test/jsconfig.json"
   },
   "devDependencies": {
     "@types/node": "22.20.8",
