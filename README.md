@@ -27,7 +27,7 @@ To run it from source instead, open `chrome://extensions`, turn on Developer mod
 The changes in each version, and anything to know when upgrading, are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Development
-Everything Chrome is given lives in `extension/`: that folder is what goes into the Web Store zip. The tests, this README and the workflow stay outside it. There is no build step, so the files in `extension/` are exactly the files Chrome runs.
+Everything Chrome is given lives in `extension/`: that folder is what goes into the Web Store zip. The tests, the design files in `design/`, this README and the workflow stay outside it. There is no build step, so the files in `extension/` are exactly the files Chrome runs.
 
 The rule logic lives in `extension/lib/` and has no dependency on the browser, so it is covered by unit tests that run with Node's built-in test runner (Node 22 or later, nothing to install):
 

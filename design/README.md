@@ -20,7 +20,7 @@ The icons Chrome uses are PNG exports in `extension/images/`, because Chrome doe
 | `extension/images/favicon32.png` | `icon-toolbar.svg` | 32 by 32 |
 | `extension/images/favicon16.png` | `icon-toolbar.svg` | 16 by 16 |
 
-The shield in the popup header is the same shape, drawn in white in `extension/popup.html`. If the shield changes, change it in all three places.
+The shield's outline is one path, repeated in every file that draws it: the four SVG files here, the pages in `store/source/`, and `extension/popup.html`, where the popup header shows it as a white outline. If the shield changes, search for the path and change it everywhere.
 
 ## Chrome Web Store images
 
@@ -46,7 +46,7 @@ A store image, here the first screenshot. Use `440,280` for the small promo tile
 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars --force-device-scale-factor=1 --window-size=1280,800 --screenshot="$PWD/design/store/screenshot-1.png" "file://$PWD/design/store/source/screenshot-1.html"
 ```
 
-An icon, here the 128 pixel one. Chrome must be given a page, so the SVG goes inside a small HTML file first. The `--default-background-color=00000000` option keeps the background transparent:
+An icon, here the 128 pixel one. Chrome must be given a page, so the SVG goes inside a small HTML file first. The `--default-background-color=00000000` option keeps the background transparent. For another icon, change the SVG file, the `width` and `height`, the `--window-size` and the name of the PNG, following the table of exports above. The logo PNGs are made the same way from the logo SVGs, at 864 by 256:
 
 ```bash
 printf '<body style="margin:0"><img src="file://%s/design/icon.svg" width="128" height="128" style="display:block">' "$PWD" > /tmp/icon.html
@@ -55,5 +55,7 @@ printf '<body style="margin:0"><img src="file://%s/design/icon.svg" width="128" 
 ```bash
 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars --default-background-color=00000000 --force-device-scale-factor=1 --window-size=128,128 --screenshot="$PWD/extension/images/icon128.png" "file:///tmp/icon.html"
 ```
+
+Chrome draws edges and gradients a little differently from one machine to the next, so a new image can differ from the old one by a shade here and there.
 
 The captures in `store/source/popup/` are screenshots of the popup itself, 320 pixels wide at twice the size. If the popup's design changes, take them again from the popup with the extension loaded in Chrome, then make the store images again.
