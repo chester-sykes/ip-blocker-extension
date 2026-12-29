@@ -39,7 +39,7 @@ The sizes come from Chrome's guide to store images, <https://developer.chrome.co
 
 ## README pictures
 
-`readme/popup-states-light.png` and `readme/popup-states-dark.png` show the popup in four states at the top of the repository's README. GitHub shows the one that matches the reader's theme. Each is made from the page with the same name in `readme/source/`, from captures of the real popup in `readme/source/popup/` and `store/source/popup/`.
+`readme/popup-states-light.png` and `readme/popup-states-dark.png` show the popup in four states at the top of the repository's README, one under the other. Their backgrounds are clear, so both sit on GitHub's own page colour. Each is made from the page with the same name in `readme/source/`, from captures of the real popup in `readme/source/popup/` and `store/source/popup/`.
 
 ## Making the images again
 

@@ -28,14 +28,9 @@ figcaption {
     font-weight: 600;
     letter-spacing: 0.05em;
     text-transform: uppercase;
-}
 
-.light figcaption {
-    color: #57606a;
-}
-
-.dark figcaption {
-    color: #9198a1;
+    /* Uses a grey that can be read on GitHub's light page and on its dark one, because both pictures are shown on both. */
+    color: #6e7781;
 }
 
 img {
