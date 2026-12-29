@@ -33,6 +33,7 @@ test("applyUpdate() - it refuses a rule Chrome would not store", () => {
         "no action": { ...allowExample, action: undefined },
         "an empty resourceTypes list": { ...allowExample, condition: { ...allowExample.condition, resourceTypes: [] } },
         "resourceTypes that is not a list": { ...allowExample, condition: { ...allowExample.condition, resourceTypes: "main_frame" } },
+        "a resource type that is not a string": { ...allowExample, condition: { ...allowExample.condition, resourceTypes: [1] } },
         "both kinds of filter": { ...allowExample, condition: { ...allowExample.condition, urlFilter: "example.com" } },
         "a pattern that does not compile": { ...allowExample, condition: { ...allowExample.condition, regexFilter: "(" } },
     };
@@ -149,6 +150,12 @@ test("decide() - it counts every action except block as allow", () => {
     const allowAllRequests = { ...allowExample, action: { type: "allowAllRequests" } };
 
     assert.equal(decide([blockAll, allowAllRequests], "http://example.com/"), "allow");
+});
+
+test("decide() - it refuses a rule with no action", () => {
+    const { action, ...withoutAction } = blockAll;
+
+    assert.throws(() => decide([withoutAction], "http://example.org/"), /no action/);
 });
 
 test("decide() - it refuses a rule with no regexFilter", () => {

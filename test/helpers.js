@@ -7,6 +7,7 @@
 import { ACTION, RESOURCE_TYPE } from "../extension/lib/rules.js";
 
 /** @typedef {import("../extension/lib/rules.js").Rule} Rule */
+/** @typedef {import("../extension/lib/store.js").AllowedIp} AllowedIp */
 
 /**
  * A rule that a test asks the fake to store. It can be wrong in ways a Rule
@@ -20,11 +21,15 @@ import { ACTION, RESOURCE_TYPE } from "../extension/lib/rules.js";
  */
 
 /**
+ * The argument for the fake's updateDynamicRules, and for applyUpdate.
+ *
+ * @typedef {{ removeRuleIds?: number[], addRules?: UncheckedRule[] }} UncheckedUpdate
+ */
+
+/**
  * Returns a copy of the rules sorted by id, lowest first.
  *
- * @template {{ id: number }} T
- * @param {T[]} rules
- * @returns {T[]}
+ * @param {Rule[]} rules
  */
 export const byId = (rules) => [...rules].sort((a, b) => a.id - b.id);
 
@@ -63,6 +68,10 @@ function assertStorable(rule) {
         throw new Error(`rule ${rule.id} has an empty resourceTypes list`);
     }
 
+    if (resourceTypes !== undefined && !resourceTypes.every((resourceType) => typeof resourceType === "string")) {
+        throw new Error(`rule ${rule.id} has a resource type that is not a string`);
+    }
+
     if (regexFilter !== undefined && urlFilter !== undefined) {
         throw new Error(`rule ${rule.id} has both a regexFilter and a urlFilter`);
     }
@@ -82,7 +91,7 @@ function assertStorable(rule) {
  * any rule being added is invalid or its id is already taken.
  *
  * @param {Rule[]} rules
- * @param {{ removeRuleIds?: number[], addRules?: UncheckedRule[] }} [update]
+ * @param {UncheckedUpdate} [update]
  * @returns {Rule[]}
  */
 export function applyUpdate(rules, { removeRuleIds = [], addRules = [] } = {}) {
@@ -134,7 +143,7 @@ export function createFakeRulesApi(initialRules = []) {
         },
 
         /**
-         * @param {{ removeRuleIds?: number[], addRules?: UncheckedRule[] }} update
+         * @param {UncheckedUpdate} update
          */
         async updateDynamicRules(update) {
             await tick();
@@ -185,6 +194,10 @@ export function decide(rules, rawUrl, resourceType = RESOURCE_TYPE.MAIN_FRAME) {
             throw new Error(`rule ${rule.id} has no regexFilter`);
         }
 
+        if (rule.action === undefined) {
+            throw new Error(`rule ${rule.id} has no action`);
+        }
+
         // With no list, Chrome applies a rule to everything except a
         // top-level navigation.
         const applies = resourceTypes
@@ -199,7 +212,7 @@ export function decide(rules, rawUrl, resourceType = RESOURCE_TYPE.MAIN_FRAME) {
             continue;
         }
 
-        const isAllow = rule.action?.type !== ACTION.BLOCK;
+        const isAllow = rule.action.type !== ACTION.BLOCK;
 
         // Allow beats block when priorities tie.
         if (
@@ -220,7 +233,7 @@ export function decide(rules, rawUrl, resourceType = RESOURCE_TYPE.MAIN_FRAME) {
  * `allowedIps` are given the ids 29, 30 and so on. To choose the ids, pass
  * `userRules` as { id, ip } pairs instead.
  *
- * @param {{ privateEnabled?: boolean, allowedIps?: string[], userRules?: { id: number, ip: string }[] }} [options]
+ * @param {{ privateEnabled?: boolean, allowedIps?: string[], userRules?: AllowedIp[] }} [options]
  * @returns {Rule[]}
  */
 export function legacyRules({ privateEnabled = false, allowedIps = [], userRules = [] } = {}) {
