@@ -5,14 +5,15 @@ Notable changes to IP Blocker, newest first. The format follows [Keep a Changelo
 ## [2.0.0] - Unreleased
 
 ### Added
-- IPv6 literals such as `http://[::1]/` are blocked. There is no IPv6 allow list.
+- IPv6 literals such as `http://[2001:db8::1]/` are blocked. There is no IPv6 allow list.
+- The private IP option also allows loopback addresses (`127.x.x.x` and `[::1]`) and link-local addresses (`169.254.x.x`), so `http://127.0.0.1/` works when it is on.
 - Addresses behind a username, such as `http://name@1.2.3.4/`, are blocked.
 - A red `!` on the toolbar icon, and a message in the popup, if the blocking rules could not be set up.
 - Error messages in the popup when a change could not be saved or the allow list could not be loaded.
 - Unit tests (`npm test`) and a GitHub Actions workflow that runs them.
 
 ### Changed
-- Rules match on the host of the URL only. An allow list entry allows exactly that address, and the private IP option allows only the `10.x.x.x`, `172.16.x.x` to `172.31.x.x` and `192.168.x.x` ranges. Before, an address appearing elsewhere in a URL, or inside a longer address, could also match.
+- Rules match on the host of the URL only. An allow list entry allows exactly that address, and the private IP option allows only whole addresses in its ranges. Before, an address appearing elsewhere in a URL, or inside a longer address, could also match.
 - Ordinary sites whose name starts with a digit are no longer blocked by mistake.
 - The allow list accepts only IPv4 addresses written without leading zeros. An entry such as `010.0.0.1` never matched the address it appeared to.
 - The blocking rules are checked each time the browser starts the extension, and repaired if one is missing.
