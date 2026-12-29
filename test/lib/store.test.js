@@ -28,12 +28,26 @@ import {
 } from "../../extension/lib/store.js";
 import { byId, createFakeRulesApi, legacyRules } from "../helpers.js";
 
+/** @type {ReturnType<typeof createFakeRulesApi>} */
 let rulesApi;
 
 /**
  * The rules now stored, in id order.
  */
 const stored = () => byId(rulesApi.snapshot());
+
+/**
+ * Adds an address to the allow list and returns the id it was saved under.
+ * Fails the test if the address was not saved.
+ *
+ * @param {string} ip
+ */
+const addedId = async (ip) => {
+    const result = await addAllowedIp(rulesApi, ip);
+    assert.ok(result.ok, `${ip} was not saved`);
+
+    return result.id;
+};
 
 beforeEach(async () => {
     rulesApi = createFakeRulesApi();
@@ -145,7 +159,7 @@ test("ensureBlocking() - it reports a failed write and recovers on the next atte
 });
 
 test("addAllowedIp(), updateAllowedIp() & removeAllowedIp() - they report a failure if the rules cannot be read", async () => {
-    const { id } = await addAllowedIp(rulesApi, "8.8.8.8");
+    const id = await addedId("8.8.8.8");
     const before = stored();
     const failed = { ok: false, error: ERROR.FAILED };
 
@@ -171,17 +185,17 @@ it("keeps working after a change has failed", async () => {
 });
 
 test("listAllowedIps() - it lists addresses in rule id order", async () => {
-    const first = await addAllowedIp(rulesApi, "8.8.8.8");
-    const second = await addAllowedIp(rulesApi, "1.1.1.1");
+    const first = await addedId("8.8.8.8");
+    const second = await addedId("1.1.1.1");
 
-    await removeAllowedIp(rulesApi, first.id);
-    const reused = await addAllowedIp(rulesApi, "7.7.7.7");
-    assert.equal(reused.id, first.id);
+    await removeAllowedIp(rulesApi, first);
+    const reused = await addedId("7.7.7.7");
+    assert.equal(reused, first);
 
     // The lower id holds the higher address, so id order and address order differ.
     assert.deepEqual(await listAllowedIps(rulesApi), [
-        { id: first.id, ip: "7.7.7.7" },
-        { id: second.id, ip: "1.1.1.1" },
+        { id: first, ip: "7.7.7.7" },
+        { id: second, ip: "1.1.1.1" },
     ]);
 });
 
@@ -266,7 +280,7 @@ test("addAllowedIp() - it reports a failure instead of pretending the address wa
 });
 
 test("updateAllowedIp() - it swaps the address and keeps the id", async () => {
-    const { id } = await addAllowedIp(rulesApi, "8.8.8.8");
+    const id = await addedId("8.8.8.8");
 
     assert.deepEqual(await updateAllowedIp(rulesApi, id, "9.9.9.9"), { ok: true, id });
 
@@ -274,7 +288,7 @@ test("updateAllowedIp() - it swaps the address and keeps the id", async () => {
 });
 
 test("updateAllowedIp() - it accepts saving the same address unchanged", async () => {
-    const { id } = await addAllowedIp(rulesApi, "8.8.8.8");
+    const id = await addedId("8.8.8.8");
 
     assert.deepEqual(await updateAllowedIp(rulesApi, id, "8.8.8.8"), { ok: true, id });
 
@@ -282,15 +296,15 @@ test("updateAllowedIp() - it accepts saving the same address unchanged", async (
 });
 
 test("updateAllowedIp() - it rejects invalid and duplicate addresses and keeps the old one", async () => {
-    const first = await addAllowedIp(rulesApi, "8.8.8.8");
-    const second = await addAllowedIp(rulesApi, "9.9.9.9");
+    const first = await addedId("8.8.8.8");
+    const second = await addedId("9.9.9.9");
     const before = stored();
 
-    assert.deepEqual(await updateAllowedIp(rulesApi, second.id, "nope"), { ok: false, error: ERROR.INVALID });
-    assert.deepEqual(await updateAllowedIp(rulesApi, second.id, "8.8.8.8"), { ok: false, error: ERROR.DUPLICATE });
+    assert.deepEqual(await updateAllowedIp(rulesApi, second, "nope"), { ok: false, error: ERROR.INVALID });
+    assert.deepEqual(await updateAllowedIp(rulesApi, second, "8.8.8.8"), { ok: false, error: ERROR.DUPLICATE });
 
     assert.deepEqual(stored(), before);
-    assert.deepEqual(before, [...blockRules(), userAllowRule(first.id, "8.8.8.8"), userAllowRule(second.id, "9.9.9.9")]);
+    assert.deepEqual(before, [...blockRules(), userAllowRule(first, "8.8.8.8"), userAllowRule(second, "9.9.9.9")]);
 });
 
 test("updateAllowedIp() - it refuses to overwrite a rule that is not a user allow rule", async () => {
@@ -309,7 +323,7 @@ test("updateAllowedIp() - it reports a missing entry whatever address was typed"
 });
 
 test("updateAllowedIp() - it reports a failure and keeps the old address", async () => {
-    const { id } = await addAllowedIp(rulesApi, "8.8.8.8");
+    const id = await addedId("8.8.8.8");
 
     rulesApi.failNextUpdate = true;
     assert.deepEqual(await updateAllowedIp(rulesApi, id, "9.9.9.9"), { ok: false, error: ERROR.FAILED });
@@ -318,7 +332,7 @@ test("updateAllowedIp() - it reports a failure and keeps the old address", async
 });
 
 test("removeAllowedIp() - it removes the allow rule", async () => {
-    const { id } = await addAllowedIp(rulesApi, "8.8.8.8");
+    const id = await addedId("8.8.8.8");
 
     assert.deepEqual(await removeAllowedIp(rulesApi, id), { ok: true });
 
@@ -326,16 +340,16 @@ test("removeAllowedIp() - it removes the allow rule", async () => {
 });
 
 test("removeAllowedIp() - it leaves the other addresses on the list", async () => {
-    const first = await addAllowedIp(rulesApi, "8.8.8.8");
-    const second = await addAllowedIp(rulesApi, "9.9.9.9");
+    const first = await addedId("8.8.8.8");
+    const second = await addedId("9.9.9.9");
 
-    await removeAllowedIp(rulesApi, first.id);
+    await removeAllowedIp(rulesApi, first);
 
-    assert.deepEqual(stored(), [...blockRules(), userAllowRule(second.id, "9.9.9.9")]);
+    assert.deepEqual(stored(), [...blockRules(), userAllowRule(second, "9.9.9.9")]);
 });
 
 test("removeAllowedIp() - it removes the current address after it has been edited", async () => {
-    const { id } = await addAllowedIp(rulesApi, "8.8.8.8");
+    const id = await addedId("8.8.8.8");
 
     await updateAllowedIp(rulesApi, id, "9.9.9.9");
     await removeAllowedIp(rulesApi, id);
@@ -355,7 +369,7 @@ test("removeAllowedIp() - it never removes a rule that is not on the allow list"
 });
 
 test("removeAllowedIp() - it reports a failure and leaves the address stored", async () => {
-    const { id } = await addAllowedIp(rulesApi, "8.8.8.8");
+    const id = await addedId("8.8.8.8");
 
     rulesApi.failNextUpdate = true;
     assert.deepEqual(await removeAllowedIp(rulesApi, id), { ok: false, error: ERROR.FAILED });
@@ -428,7 +442,7 @@ test("setPrivateAllowed() - it replaces whatever rules hold the private rules' i
 });
 
 test("setPrivateAllowed() - it leaves the user's allow list alone", async () => {
-    const { id } = await addAllowedIp(rulesApi, "8.8.8.8");
+    const id = await addedId("8.8.8.8");
 
     await setPrivateAllowed(rulesApi, true);
     await setPrivateAllowed(rulesApi, false);
