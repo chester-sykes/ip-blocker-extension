@@ -32,7 +32,8 @@ import {
  */
 
 /** @typedef {{ id: number, ip: string }} AllowedIp */
-/** @typedef {{ ok: false, error: string }} Failure error is one of ERROR */
+/** @typedef {(typeof ERROR)[keyof typeof ERROR]} ErrorCode one of the values of ERROR */
+/** @typedef {{ ok: false, error: ErrorCode }} Failure */
 /** @typedef {{ ok: true } | Failure} Result */
 /** @typedef {{ ok: true, id: number } | Failure} SavedResult */
 
@@ -158,7 +159,7 @@ export async function listAllowedIps(rulesApi) {
  * @param {AllowedIp[]} entries
  * @param {string} ip
  * @param {number} [ownId]
- * @returns {string | null} one of ERROR, or null
+ * @returns {ErrorCode | null}
  */
 function validateAllowListEntry(entries, ip, ownId) {
     if (!isValidIpv4(ip)) {

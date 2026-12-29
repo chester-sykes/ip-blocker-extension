@@ -15,14 +15,17 @@ import {
     updateAllowedIp,
 } from "./lib/store.js";
 
+/** @typedef {import("./lib/store.js").AllowedIp} AllowedIp */
+/** @typedef {import("./lib/store.js").ErrorCode} ErrorCode */
+
 const rulesApi = chrome.declarativeNetRequest;
 
-const privateIpCheckbox = document.getElementById("privateIpCheckbox");
-const allowedIpList = document.getElementById("allowedIpList");
-const newIpForm = document.getElementById("newIpForm");
-const newIpInput = document.getElementById("newIpInput");
-const errorMessage = document.getElementById("errorMessage");
-const statusMessage = document.getElementById("statusMessage");
+const privateIpCheckbox = /** @type {HTMLInputElement} */ (document.getElementById("privateIpCheckbox"));
+const allowedIpList = /** @type {HTMLUListElement} */ (document.getElementById("allowedIpList"));
+const newIpForm = /** @type {HTMLFormElement} */ (document.getElementById("newIpForm"));
+const newIpInput = /** @type {HTMLInputElement} */ (document.getElementById("newIpInput"));
+const errorMessage = /** @type {HTMLElement} */ (document.getElementById("errorMessage"));
+const statusMessage = /** @type {HTMLElement} */ (document.getElementById("statusMessage"));
 
 const ERROR_TEXT = {
     [ERROR.INVALID]: "Please enter a valid IP address",
@@ -31,6 +34,11 @@ const ERROR_TEXT = {
     [ERROR.FAILED]: "Something went wrong and the change was not saved",
 };
 
+/**
+ * @param {string} label
+ * @param {...string} classes
+ * @returns {HTMLButtonElement}
+ */
 function button(label, ...classes) {
     const element = document.createElement("button");
     element.type = "button";
@@ -40,6 +48,10 @@ function button(label, ...classes) {
     return element;
 }
 
+/**
+ * @param {AllowedIp} entry
+ * @returns {HTMLLIElement}
+ */
 function allowedIpRow({ id, ip }) {
     const li = document.createElement("li");
     const row = document.createElement("div");
@@ -53,6 +65,9 @@ function allowedIpRow({ id, ip }) {
     const rowError = document.createElement("p");
     rowError.setAttribute("role", "alert");
 
+    /**
+     * @param {ErrorCode} error
+     */
     const showRowError = (error) => {
         rowError.textContent = ERROR_TEXT[error];
     };

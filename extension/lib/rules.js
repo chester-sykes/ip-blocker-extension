@@ -13,9 +13,20 @@
  *
  * @typedef {object} Rule
  * @property {number} id
- * @property {number} priority
+ * @property {number} [priority] Chrome treats a rule without one as priority 1
  * @property {{ type: string }} [action]
  * @property {{ regexFilter?: string, urlFilter?: string, resourceTypes?: string[] }} [condition]
+ */
+
+/**
+ * A rule as this file builds one. Every part is present, and the pattern is
+ * always a regexFilter.
+ *
+ * @typedef {object} BuiltRule
+ * @property {number} id
+ * @property {number} priority
+ * @property {{ type: string }} action
+ * @property {{ regexFilter: string, resourceTypes: string[] }} condition
  */
 
 /**
@@ -157,7 +168,7 @@ export function isValidIpv4(ip) {
  * @param {number} priority
  * @param {string} type one of ACTION
  * @param {string} regexFilter
- * @returns {Rule}
+ * @returns {BuiltRule}
  */
 function rule(id, priority, type, regexFilter) {
     return {
@@ -171,7 +182,7 @@ function rule(id, priority, type, regexFilter) {
 /**
  * Blocks navigation to any IPv4 address or bracketed IPv6 literal.
  *
- * @returns {Rule[]}
+ * @returns {BuiltRule[]}
  */
 export function blockRules() {
     return [
@@ -188,9 +199,13 @@ export function blockRules() {
  * rules because Chrome limits the size of each pattern, and PRIVATE_IPV4 is
  * already close to that limit.
  *
- * @returns {Rule[]}
+ * @returns {BuiltRule[]}
  */
 export function privateAllowRules() {
+    /**
+     * @param {number} id
+     * @param {string} host
+     */
     const allow = (id, host) => rule(id, PRIORITY.PRIVATE, ACTION.ALLOW, HOST_START + host + HOST_END);
 
     return [
@@ -206,7 +221,7 @@ export function privateAllowRules() {
  *
  * @param {number} id
  * @param {string} ip
- * @returns {Rule}
+ * @returns {BuiltRule}
  * @throws {TypeError} if ip is not a valid IPv4 address
  */
 export function userAllowRule(id, ip) {
@@ -393,7 +408,7 @@ export function privateRuleIds(rules) {
  * are carried over, including from version 1.0.0.
  *
  * @param {Rule[]} existingRules
- * @returns {{ removeRuleIds: number[], addRules: Rule[] } | null} null if there is nothing to change
+ * @returns {{ removeRuleIds: number[], addRules: BuiltRule[] } | null} null if there is nothing to change
  */
 export function planSync(existingRules) {
     const privateEnabled = isPrivateEnabled(existingRules);
