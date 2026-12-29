@@ -241,8 +241,10 @@ export function nextUserRuleId(existingIds) {
 }
 
 /**
- * A string that is equal for two lists of rules exactly when they hold the
- * same rules, in any order, ignoring fields this extension does not set.
+ * Turns a list of rules into one string, so two lists can be compared with
+ * ===. Two lists give the same string only if they hold the same rules. The
+ * order of the rules does not matter, and neither do fields that Chrome adds
+ * to a stored rule but this extension never sets.
  *
  * @param {Rule[]} rules
  * @returns {string}
