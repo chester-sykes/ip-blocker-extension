@@ -122,6 +122,10 @@ test("blockRules() - it blocks other ways of writing an IPv4 or IPv6 address", (
     ]);
 });
 
+test("blockRules() - it blocks IP addresses on any scheme", () => {
+    assertBlocked(blocking, ["ftp://1.2.3.4/", "ws://1.2.3.4/", "wss://[::1]/"]);
+});
+
 test("blockRules() - it only applies to top-level navigations", () => {
     assert.equal(decide(blocking, "http://1.2.3.4/", RESOURCE_TYPE.MAIN_FRAME), ACTION.BLOCK);
     assert.equal(decide(blocking, "http://1.2.3.4/", "image"), ACTION.ALLOW);
@@ -148,6 +152,8 @@ test("privateAllowRule() - it keeps addresses just outside those ranges blocked"
     assertBlocked(withPrivate, [
         "http://11.0.0.1/",
         "http://110.0.0.1/",
+        "http://100.0.0.1/",
+        "http://109.0.0.1/",
         "http://172.15.0.1/",
         "http://172.32.0.1/",
         "http://172.160.0.1/",
@@ -393,7 +399,22 @@ test("ipFromUserRule() - it goes by both the id range and the priority of the ru
     const userRule = userAllowRule(FIRST_USER_RULE_ID, "10.0.0.1");
 
     assert.equal(ipFromUserRule({ ...userRule, priority: 1 }), null);
+    assert.equal(ipFromUserRule({ ...userRule, priority: PRIORITY.USER + 1 }), null);
     assert.equal(ipFromUserRule({ ...userRule, id: FIRST_USER_RULE_ID - 1 }), null);
+});
+
+test("ipFromUserRule() - it returns null for no rule at all, and for a rule with no condition", () => {
+    const { condition, ...withoutCondition } = userAllowRule(FIRST_USER_RULE_ID, "10.0.0.1");
+
+    assert.equal(ipFromUserRule(null), null);
+    assert.equal(ipFromUserRule(undefined), null);
+    assert.equal(ipFromUserRule(withoutCondition), null);
+});
+
+test("ipFromUserRule() - it returns null for a version 1.0.0 rule whose address has spaces around it", () => {
+    const [legacy] = legacyRules({ allowedIps: [" 10.0.0.5 "] }).filter((r) => r.priority === 3);
+
+    assert.equal(ipFromUserRule(legacy), null);
 });
 
 test("nextUserRuleId() - it starts at the first user id", () => {
@@ -532,6 +553,14 @@ test("isPrivateEnabled() - it recognises the private rule even if its pattern wa
     assert.equal(isPrivateEnabled([...blockRules(), { ...older, id: 4 }]), false);
 });
 
+test("isPrivateEnabled() - it recognises the private rule whichever allow action it uses", () => {
+    const [{ action: legacyAllow }] = legacyRules({ privateEnabled: true });
+    const stored = { ...privateAllowRule(), action: legacyAllow };
+
+    assert.notDeepEqual(legacyAllow, privateAllowRule().action);
+    assert.equal(isPrivateEnabled([...blockRules(), stored]), true);
+});
+
 test("isPrivateEnabled() - it ignores version 1.0.0 patterns on rules that are not private allow rules", () => {
     const complete = legacyRules({ privateEnabled: true });
     const privateIds = new Set(complete.filter((rule) => rule.priority === 2).map((rule) => rule.id));
@@ -568,6 +597,15 @@ test("privateRuleIds() - it finds the current rule and every version 1.0.0 priva
     );
 
     assert.deepEqual(privateRuleIds(legacyRules({ privateEnabled: false, allowedIps: ["8.8.8.8"] })), []);
+});
+
+test("privateRuleIds() - it leaves out a rule that only shares the private priority", () => {
+    const userRuleAtPrivatePriority = { ...userAllowRule(40, "8.8.8.8"), priority: PRIORITY.PRIVATE };
+
+    const [legacyPrivate] = legacyRules({ privateEnabled: true });
+    const unrelatedFilter = { ...legacyPrivate, id: 41, condition: { ...legacyPrivate.condition, urlFilter: "example.com" } };
+
+    assert.deepEqual(privateRuleIds([...blockRules(), userRuleAtPrivatePriority, unrelatedFilter]), []);
 });
 
 test("planSync() - it installs the block rules on a fresh install", () => {
@@ -658,6 +696,13 @@ test("planSync() - it upgrades rules saved with an earlier pattern and keeps the
 
     assert.deepEqual(after, [...blockRules(), privateAllowRule(), userAllowRule(31, "8.8.8.8")]);
     assert.equal(planSync(after), null);
+});
+
+test("planSync() - it moves block rules stored under the wrong ids", () => {
+    const [ipv4, ipv6] = blockRules();
+    const misplaced = [{ ...ipv4, id: 5 }, { ...ipv6, id: 6 }];
+
+    assert.deepEqual(afterSync(misplaced), blockRules());
 });
 
 test("planSync() - it restores a block rule that has gone missing", () => {
