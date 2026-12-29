@@ -99,11 +99,15 @@ const libFor = (testFile) => `extension/${testFile.slice(TEST_FOLDER.length, -TE
  * Matches the start of a test(...) call up to the end of its title, and
  * captures the title. Variants such as test.skip(...) count, and so does any
  * kind of quote.
+ *
+ * Example match: test("isValidIpv4() - it rejects leading zeros"
  */
 const TEST_CALL = /^\s*test(?:\.\w+)?\(\s*(["'`])((?:\\.|(?!\1)[^\\])*)\1/gm;
 
 /**
  * Matches a function name followed by "()", and captures the name.
+ *
+ * Example match: isValidIpv4()
  */
 const NAMED_FUNCTION = /([A-Za-z_$][\w$]*)\(\)/g;
 
@@ -135,6 +139,8 @@ it("keeps lib/ free of browser globals, so it can be tested without a browser", 
 
     // Matches chrome, document, window or navigator as a whole word, not as
     // part of a longer name.
+    //
+    // Example match: window
     const browserGlobal = /\b(?:chrome|document|window|navigator)\b/;
 
     for (const path of libFiles) {
@@ -147,6 +153,8 @@ it("never builds HTML from strings or evaluates code", () => {
 
     // Matches any way of building HTML from a string or running a string as
     // code: the innerHTML family, document.write, eval and new Function.
+    //
+    // Example match: innerHTML
     const unsafe = /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function\b/;
 
     for (const path of shippedFiles) {
@@ -157,6 +165,8 @@ it("never builds HTML from strings or evaluates code", () => {
 it("spells each fixed value once, in the constant that owns it", () => {
     // Matches one of the fixed values as a whole string, with a quote of any
     // kind on each side.
+    //
+    // Example match: "block"
     const fixedValue = /["'`](?:block|allow|allowAllRequests|main_frame|invalid|duplicate|missing|failed)["'`]/;
 
     const strays = shippedFiles.flatMap((path) => {
@@ -165,6 +175,8 @@ it("spells each fixed value once, in the constant that owns it", () => {
         for (const name of OWNERS[path] ?? []) {
             // Matches the whole statement that defines the constant, from
             // "export const" to the end of its Object.freeze({ ... }) call.
+            //
+            // Example match: export const ACTION = Object.freeze({ ... });
             const definition = new RegExp(String.raw`^export const ${name} = Object\.freeze\(\{[^}]*\}\);`, "gm");
             assert.equal((source.match(definition) ?? []).length, 1, `${path} should define ${name} exactly once`);
             source = source.replace(definition, "");
@@ -184,6 +196,8 @@ it("puts braces around the body of every if, else, for and while", () => {
 
     // Matches an if, else, for or while line whose body is not in braces: the
     // line ends with a statement or a closing bracket, not an opening brace.
+    //
+    // Example match: if (ready) return;
     const unbraced = /^\s*(?:\} )?(?:(?:else )?if \(|for \(|while \(|else\b).*[;)]$/;
 
     const found = scripts.flatMap((path) =>
@@ -216,6 +230,8 @@ it("has a test file for every file in lib/", () => {
 it("uses no describe or suite blocks in tests", () => {
     // Matches a call to describe or suite, including variants such as
     // describe.skip.
+    //
+    // Example match: describe.skip(
     const grouping = /\b(?:describe|suite)(?:\.\w+)?\(/;
 
     assert.deepEqual(testFiles.filter((path) => grouping.test(withoutComments(read(path)))), []);
@@ -224,6 +240,8 @@ it("uses no describe or suite blocks in tests", () => {
 it("names each test() after the function under test: functionName() - it ...", () => {
     // Matches a title that starts with one or more function names, each with
     // "()", then " - it " or " - they " and the rest of the sentence.
+    //
+    // Example match: isValidIpv4() - it rejects leading zeros
     const pattern = /^[A-Za-z_$][\w$]*\(\)(?:(?:, | & )[A-Za-z_$][\w$]*\(\))* - (?:it|they) \S/;
 
     const badlyNamed = testFiles.flatMap((path) =>

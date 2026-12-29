@@ -48,29 +48,39 @@ export const FIRST_USER_RULE_ID = 29;
  * Matches the start of a URL up to its host: the scheme and "://", then an
  * optional "user:pass@". That optional part may not contain "/", "?" or "#",
  * so the match can never reach past the host.
+ *
+ * Example match: https://user:pass@
  */
 const HOST_START = String.raw`^[a-z][a-z0-9+.-]*://(?:[^/?#]*@)?`;
 
 /**
  * Matches what may come straight after the host: an optional port, then the
  * start of the path, query or fragment, or the end of the URL.
+ *
+ * Example match: :8080/
  */
 const HOST_END = String.raw`(?::\d*)?(?:[/?#]|$)`;
 
 /**
  * Matches one part of an IPv4 address: one to three digits.
+ *
+ * Example match: 192
  */
 const OCTET = String.raw`\d{1,3}`;
 
 /**
  * Matches anything shaped like an IPv4 address: four parts separated by dots.
  * It does not check that each part is 255 or less.
+ *
+ * Example match: 203.0.113.7
  */
 const ANY_IPV4 = String.raw`(?:${OCTET}\.){3}${OCTET}`;
 
 /**
  * Matches an address in one of the RFC 1918 ranges: 10.x.x.x, 172.16.x.x to
  * 172.31.x.x and 192.168.x.x.
+ *
+ * Example match: 192.168.1.20
  *
  * Chrome refuses any regexFilter whose compiled form is larger than 2KB, and
  * a refused rule would stop every rule from being installed. Repetition
@@ -169,8 +179,11 @@ export function userAllowRule(id, ip) {
 }
 
 /**
- * Matches one IPv4 address as a pattern writes it, with a backslash before
- * each dot, when it is not part of a longer run of digits or dots.
+ * Matches an IPv4 address written the way a stored rule's pattern holds it,
+ * with a backslash before each dot. It has to be a whole address, not a piece
+ * of a longer run of digits and dots.
+ *
+ * Example match: 203\.0\.113\.7
  */
 const ESCAPED_IPV4 = /(?<![\d.])(?:\d{1,3}\\\.){3}\d{1,3}(?![\d\\])/g;
 
