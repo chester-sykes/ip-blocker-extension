@@ -21,9 +21,8 @@ function createFakeAction({ failing = [] } = {}) {
     const order = [];
 
     /**
-     * @template {Setting} Key
-     * @param {Key} key
-     * @returns {(details: Record<Key, string>) => Promise<void>}
+     * @param {Setting} key
+     * @returns {(details: Partial<Record<Setting, string>>) => Promise<void>}
      */
     const set = (key) => async (details) => {
         const delay = { color: 10, text: 5, title: 0 }[key];

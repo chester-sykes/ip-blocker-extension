@@ -332,12 +332,10 @@ test("userAllowRule() - it allows other ways of writing the listed address, and 
 });
 
 test("userAllowRule() - it treats the dots as literal dots", () => {
-    // Turns the rule's pattern into a regular expression. The "i" makes it
-    // ignore upper and lower case, because Chrome does.
-    const pattern = new RegExp(userAllowRule(FIRST_USER_RULE_ID, "10.0.0.1").condition.regexFilter, "i");
+    const rules = [userAllowRule(FIRST_USER_RULE_ID, "10.0.0.1")];
 
-    assert.equal(pattern.test("http://10.0.0.1/"), true);
-    assert.equal(pattern.test("http://10a0b0c1/"), false);
+    assert.equal(matchesAny(rules, "http://10.0.0.1/"), true);
+    assert.equal(matchesAny(rules, "http://10a0b0c1/"), false);
 });
 
 test("userAllowRule() - it refuses to build a rule from anything but a valid address", () => {
@@ -799,8 +797,9 @@ test("planSync() - it replaces every stored rule in one update", () => {
 
     const plan = planSync(before);
 
-    assert.deepEqual(plan?.removeRuleIds, before.map((rule) => rule.id));
-    assert.deepEqual(byId(plan?.addRules ?? []), [...blockRules(), ...privateAllowRules(), userAllowRule(29, "8.8.8.8")]);
+    assert.ok(plan);
+    assert.deepEqual(plan.removeRuleIds, before.map((rule) => rule.id));
+    assert.deepEqual(byId(plan.addRules), [...blockRules(), ...privateAllowRules(), userAllowRule(29, "8.8.8.8")]);
 });
 
 test("planSync() - it upgrades version 1.0.0 rules and keeps the user's settings", () => {
