@@ -38,22 +38,33 @@ function textFilesUnder(folder = "") {
     });
 }
 
+/**
+ * Returns the text of a file, given its path from the repository's root.
+ *
+ * @param {string} path
+ */
 const read = (path) => readFileSync(join(root, path), "utf8");
 
 /**
  * Splits a file's text into lines. Works for Windows and Unix line endings.
+ *
+ * @param {string} source
  */
 const linesOf = (source) => source.replaceAll("\r\n", "\n").split("\n");
 
 /**
  * True for a line that is nothing but a comment: after any indentation it
  * starts with "//", or it is the opening or a middle line of a block comment.
+ *
+ * @param {string} line
  */
 const isCommentLine = (line) => ["//", "/*", "*"].some((marker) => line.trimStart().startsWith(marker));
 
 /**
  * Removes a comment from the end of a line of code. Only " // " with a space
  * on each side counts as the start of one, so the "//" in a URL is left alone.
+ *
+ * @param {string} line
  */
 const withoutTrailingComment = (line) => {
     const at = line.indexOf(" // ");
@@ -64,6 +75,8 @@ const withoutTrailingComment = (line) => {
 /**
  * Drops comment lines and trailing comments. It works line by line, so that
  * a "/*" inside a string cannot hide the code that follows it.
+ *
+ * @param {string} source
  */
 const withoutComments = (source) =>
     linesOf(source)
@@ -95,6 +108,8 @@ const testFiles = everyFile.filter((path) => path.startsWith(TEST_FOLDER) && pat
  * Works out which file in extension/ a test file is for. The test folder is
  * laid out the same way as extension/, so test/lib/rules.test.js gives
  * extension/lib/rules.js.
+ *
+ * @param {string} testFile
  */
 const libFor = (testFile) => `extension/${testFile.slice(TEST_FOLDER.length, -TEST_SUFFIX.length)}.js`;
 
@@ -116,6 +131,8 @@ const NAMED_FUNCTION = /([A-Za-z_$][\w$]*)\(\)/g;
 
 /**
  * Returns the title of every test(...) call in a file's source.
+ *
+ * @param {string} source
  */
 const testTitles = (source) => [...source.matchAll(TEST_CALL)].map((match) => match[2]);
 
@@ -123,6 +140,8 @@ const testTitles = (source) => [...source.matchAll(TEST_CALL)].map((match) => ma
  * Returns the function names at the start of a test title, before its " - ".
  * For "addAllowedIp() & updateAllowedIp() - they ..." it returns addAllowedIp
  * and updateAllowedIp.
+ *
+ * @param {string} title
  */
 const functionsNamedIn = (title) => [...title.split(" - ")[0].matchAll(NAMED_FUNCTION)].map((match) => match[1]);
 
@@ -130,6 +149,8 @@ const functionsNamedIn = (title) => [...title.split(" - ")[0].matchAll(NAMED_FUN
  * Which file defines each constant that holds a set of values, such as
  * ACTION with "block" and "allow". A test below checks shipped code uses the
  * constant and never types one of those values out again.
+ *
+ * @type {Record<string, string[]>}
  */
 const OWNERS = { "extension/lib/rules.js": ["ACTION", "RESOURCE_TYPE"], "extension/lib/store.js": ["ERROR"] };
 
