@@ -1,5 +1,5 @@
 <!--
-    The IP Blocker icon for the toolbar. Used for the 32 and 16 pixel icons.
+    Draws the IP Blocker icon for the toolbar. Used for the 32 and 16 pixel icons.
     The shield fills the canvas and the slash is thicker than in icon.svg, so
     it still reads at 16 pixels.
 -->

@@ -1,7 +1,7 @@
 <!--
-    The IP Blocker icon: a shield with a slash through it. Used for the 128 and
-    48 pixel icons. The shield is drawn smaller than the canvas, because the
-    Chrome Web Store asks for clear space around a 128 pixel icon.
+    Draws the IP Blocker icon, a shield with a slash through it. Used for the
+    128 and 48 pixel icons. The shield is 96 pixels tall with 16 pixels of clear
+    space above and below, which is what the Chrome Web Store asks for.
 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
     <defs>
@@ -11,7 +11,7 @@
         </linearGradient>
     </defs>
 
-    <g transform="translate(64 64) scale(5) translate(-12 -12)">
+    <g transform="translate(64 64) scale(4.8) translate(-12 -12)">
         <path d="M12 2.5 4 5.5v6c0 4.6 3.2 8.4 8 10 4.8-1.6 8-5.4 8-10v-6l-8-3Z" fill="url(#indigo)" stroke="url(#indigo)" stroke-width="1" stroke-linejoin="round"/>
         <path d="m8.6 15.4 6.8-6.8" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
     </g>
