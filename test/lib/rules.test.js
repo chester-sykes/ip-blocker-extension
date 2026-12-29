@@ -6,10 +6,11 @@ import {
     FIRST_USER_RULE_ID,
     PRIORITY,
     RESOURCE_TYPE,
+    PRIVATE_RULE_IDS,
     RULE_ID,
     blockRules,
     privateRuleIds,
-    privateAllowRule,
+    privateAllowRules,
     userAllowRule,
     ipFromUserRule,
     isBlockingInstalled,
@@ -137,9 +138,22 @@ test("blockRules() - it only applies to top-level navigations", () => {
     assert.equal(decide(blocking, "http://1.2.3.4/", "image"), ACTION.ALLOW);
 });
 
-const withPrivate = [...blockRules(), privateAllowRule()];
+const withPrivate = [...blockRules(), ...privateAllowRules()];
 
-test("privateAllowRule() - it allows the RFC 1918 ranges", () => {
+/**
+ * The RFC 1918 rule: the first private allow rule, and the only one that
+ * versions before the loopback and link-local rules stored.
+ */
+const [rfc1918Rule] = privateAllowRules();
+
+/**
+ * True if the pattern of any of the rules matches the URL. Unlike decide(),
+ * it tells "an allow rule matched" apart from "nothing matched". The "i"
+ * makes each pattern ignore upper and lower case, because Chrome does.
+ */
+const matchesAny = (rules, url) => rules.some((rule) => new RegExp(rule.condition.regexFilter, "i").test(url));
+
+test("privateAllowRules() - it allows the RFC 1918 ranges", () => {
     assertAllowed(withPrivate, [
         "http://10.0.0.1/",
         "http://10.255.255.255:8080/x",
@@ -154,7 +168,7 @@ test("privateAllowRule() - it allows the RFC 1918 ranges", () => {
     ]);
 });
 
-test("privateAllowRule() - it keeps addresses just outside those ranges blocked", () => {
+test("privateAllowRules() - it keeps addresses just outside those ranges blocked", () => {
     assertBlocked(withPrivate, [
         "http://11.0.0.1/",
         "http://110.0.0.1/",
@@ -172,25 +186,82 @@ test("privateAllowRule() - it keeps addresses just outside those ranges blocked"
     ]);
 });
 
-test("privateAllowRule() - it does not match a hostname that merely starts like a private address", () => {
-    // Turns the rule's pattern into a regular expression. The "i" makes it
-    // ignore upper and lower case, because Chrome does.
-    const pattern = new RegExp(privateAllowRule().condition.regexFilter, "i");
-
-    assert.equal(pattern.test("http://10.0.0.1/"), true);
-    assert.equal(pattern.test("http://10.0.0.1.example.com/"), false);
-    assert.equal(pattern.test("http://10.example.com/"), false);
-    assert.equal(pattern.test("http://192.168.example.com/"), false);
+test("privateAllowRules() - it allows IPv4 loopback, IPv4 link-local and IPv6 loopback addresses", () => {
+    assertAllowed(withPrivate, [
+        "http://127.0.0.1/",
+        "http://127.0.0.1:3000/app?x=1",
+        "https://127.1.2.3/",
+        "http://127.255.255.255/",
+        "http://169.254.0.1/",
+        "http://169.254.169.254:8080/x",
+        "http://[::1]/",
+        "https://[::1]:8443/login",
+    ]);
 });
 
-test("privateAllowRule() - it only looks at the host of the URL", () => {
+test("privateAllowRules() - it allows other ways of writing a loopback address, and one behind a username", () => {
+    assertAllowed(withPrivate, [
+        "http://127.1/",
+        "http://0x7f.0.0.1/",
+        "http://127.0.0.1./",
+        "http://user:pass@127.0.0.1/",
+        "http://[0:0:0:0:0:0:0:1]/",
+        "http://[0::1]/",
+    ]);
+});
+
+test("privateAllowRules() - it keeps addresses just outside the loopback and link-local ranges blocked", () => {
+    assertBlocked(withPrivate, [
+        "http://126.0.0.1/",
+        "http://128.0.0.1/",
+        "http://12.7.0.1/",
+        "http://1.127.0.1/",
+        "http://169.253.0.1/",
+        "http://169.255.0.1/",
+        "http://169.25.0.1/",
+        "http://170.254.0.1/",
+        "http://[::2]/",
+        "http://[::11]/",
+        "http://[1::1]/",
+        "http://[::1:1]/",
+        "http://[::ffff:127.0.0.1]/",
+        "http://[fe80::1]/",
+    ]);
+});
+
+test("privateAllowRules() - it does not match a hostname that merely starts like one of its addresses", () => {
+    const matches = (url) => matchesAny(privateAllowRules(), url);
+
+    assert.equal(matches("http://10.0.0.1/"), true);
+    assert.equal(matches("http://127.0.0.1/"), true);
+    assert.equal(matches("http://169.254.0.1/"), true);
+
+    assert.equal(matches("http://10.0.0.1.example.com/"), false);
+    assert.equal(matches("http://10.example.com/"), false);
+    assert.equal(matches("http://192.168.example.com/"), false);
+    assert.equal(matches("http://127.0.0.1.example.com/"), false);
+    assert.equal(matches("http://127.example.com/"), false);
+    assert.equal(matches("http://169.254.example.com/"), false);
+    assert.equal(matches("http://169.254.0.1.example.com/"), false);
+});
+
+test("privateAllowRules() - it only looks at the host of the URL", () => {
     assertBlocked(withPrivate, [
         "http://6.6.6.6/?u=http://10.0.0.1",
         "http://6.6.6.6/http://192.168.1.1/",
         "http://6.6.6.6/#://172.16.0.1/",
         "http://10.0.0.1@6.6.6.6/",
         "http://192.168.1.1@6.6.6.6/",
-        "http://[::1]/?u=http://10.0.0.1/",
+        "http://[2001:db8::1]/?u=http://10.0.0.1/",
+        "http://6.6.6.6/?u=http://127.0.0.1",
+        "http://6.6.6.6/http://127.0.0.1/",
+        "http://6.6.6.6/#://169.254.0.1/",
+        "http://6.6.6.6/?u=http://[::1]/",
+        "http://6.6.6.6/[::1]/",
+        "http://127.0.0.1@6.6.6.6/",
+        "http://169.254.0.1@6.6.6.6/",
+        "http://[2001:db8::1]/?u=http://[::1]/",
+        "http://[2001:db8::1]/[::1]/",
     ]);
 });
 
@@ -457,14 +528,18 @@ test("nextUserRuleId() - it uses the lowest free id", () => {
  * would stop the extension recognising them.
  */
 it("keeps the reserved ids and priorities that stored rules depend on", () => {
-    assert.deepEqual({ ...RULE_ID }, { BLOCK_IPV4: 1, BLOCK_IPV6: 2, ALLOW_PRIVATE: 3 });
+    assert.deepEqual(
+        { ...RULE_ID },
+        { BLOCK_IPV4: 1, BLOCK_IPV6: 2, ALLOW_PRIVATE: 3, ALLOW_LOOPBACK_IPV4: 4, ALLOW_LINK_LOCAL: 5, ALLOW_LOOPBACK_IPV6: 6 },
+    );
     assert.deepEqual({ ...PRIORITY }, { BLOCK: 1, PRIVATE: 2, USER: 3 });
     assert.equal(FIRST_USER_RULE_ID, 29);
     assert.deepEqual(blockRules().map((rule) => rule.id), [1, 2]);
-    assert.equal(privateAllowRule().id, 3);
+    assert.deepEqual(privateAllowRules().map((rule) => rule.id), [3, 4, 5, 6]);
+    assert.deepEqual([...PRIVATE_RULE_IDS], [3, 4, 5, 6]);
 });
 
-test("blockRules(), privateAllowRule() & userAllowRule() - they build rules with the priority, action and resource type each needs", () => {
+test("blockRules(), privateAllowRules() & userAllowRule() - they build rules with the priority, action and resource type each needs", () => {
     const shape = (rule) => ({
         priority: rule.priority,
         action: rule.action,
@@ -474,11 +549,8 @@ test("blockRules(), privateAllowRule() & userAllowRule() - they build rules with
     const block = { priority: PRIORITY.BLOCK, action: { type: ACTION.BLOCK }, resourceTypes: [RESOURCE_TYPE.MAIN_FRAME] };
     assert.deepEqual(blockRules().map(shape), [block, block]);
 
-    assert.deepEqual(shape(privateAllowRule()), {
-        priority: PRIORITY.PRIVATE,
-        action: { type: ACTION.ALLOW },
-        resourceTypes: [RESOURCE_TYPE.MAIN_FRAME],
-    });
+    const privateAllow = { priority: PRIORITY.PRIVATE, action: { type: ACTION.ALLOW }, resourceTypes: [RESOURCE_TYPE.MAIN_FRAME] };
+    assert.deepEqual(privateAllowRules().map(shape), [privateAllow, privateAllow, privateAllow, privateAllow]);
 
     assert.deepEqual(shape(userAllowRule(FIRST_USER_RULE_ID, "10.0.0.1")), {
         priority: PRIORITY.USER,
@@ -493,7 +565,7 @@ test("blockRules(), privateAllowRule() & userAllowRule() - they build rules with
  * that chrome.declarativeNetRequest.isRegexSupported accepts the new one:
  * no test here can measure Chrome's limit on compiled pattern size.
  */
-test("blockRules(), privateAllowRule() & userAllowRule() - they build exactly the pattern text that earlier versions saved", () => {
+test("blockRules(), privateAllowRules() & userAllowRule() - they build exactly the pattern text that earlier versions saved", () => {
     // The start and end of every pattern, typed out by hand. HOST_START and
     // HOST_END in extension/lib/rules.js say what each one matches.
     const start = String.raw`^[a-z][a-z0-9+.-]*://(?:[^/?#]*@)?`;
@@ -503,16 +575,21 @@ test("blockRules(), privateAllowRule() & userAllowRule() - they build exactly th
     assert.equal(ipv4.condition.regexFilter, start + String.raw`(?:\d{1,3}\.){3}\d{1,3}` + end);
     assert.equal(ipv6.condition.regexFilter, start + String.raw`\[`);
 
-    assert.equal(
-        privateAllowRule().condition.regexFilter,
-        start + String.raw`(?:10\.\d+|172\.(?:1[6-9]|2\d|3[01])|192\.168)\.\d+\.\d+` + end,
+    assert.deepEqual(
+        privateAllowRules().map((rule) => rule.condition.regexFilter),
+        [
+            start + String.raw`(?:10\.\d+|172\.(?:1[6-9]|2\d|3[01])|192\.168)\.\d+\.\d+` + end,
+            start + String.raw`127\.\d+\.\d+\.\d+` + end,
+            start + String.raw`169\.254\.\d+\.\d+` + end,
+            start + String.raw`\[::1\]` + end,
+        ],
     );
 
     assert.equal(userAllowRule(29, "10.0.0.1").condition.regexFilter, start + String.raw`10\.0\.0\.1` + end);
 });
 
-test("blockRules(), privateAllowRule() & userAllowRule() - they only use syntax that Chrome's regex engine supports", () => {
-    const all = [...blockRules(), privateAllowRule(), userAllowRule(FIRST_USER_RULE_ID, "10.0.0.1")];
+test("blockRules(), privateAllowRules() & userAllowRule() - they only use syntax that Chrome's regex engine supports", () => {
+    const all = [...blockRules(), ...privateAllowRules(), userAllowRule(FIRST_USER_RULE_ID, "10.0.0.1")];
 
     // Chrome's regex engine has no lookaheads, lookbehinds, named groups or
     // backreferences. This is the text that starts each one: "(?=", "(?!",
@@ -546,6 +623,7 @@ test("isBlockingInstalled() - it is true only when both block rules are present 
 test("isPrivateEnabled() - it recognises the current rule and a complete version 1.0.0 set", () => {
     assert.equal(isPrivateEnabled(blockRules()), false);
     assert.equal(isPrivateEnabled(withPrivate), true);
+    assert.equal(isPrivateEnabled([...blockRules(), rfc1918Rule]), true, "only the rule earlier versions stored");
     assert.equal(isPrivateEnabled(legacyRules({ privateEnabled: false })), false);
     assert.equal(isPrivateEnabled(legacyRules({ privateEnabled: true })), true);
 });
@@ -571,7 +649,7 @@ test("isPrivateEnabled() - it recognises the private rule even if its pattern wa
     // "http://" or "https://", then "10." or "192.168.".
     //
     // Example match: http://192.168.
-    const older = withPattern(privateAllowRule(), String.raw`^https?://(?:10|192\.168)\.`);
+    const older = withPattern(rfc1918Rule, String.raw`^https?://(?:10|192\.168)\.`);
 
     assert.equal(isPrivateEnabled([...blockRules(), older]), true);
     assert.deepEqual(privateRuleIds([...blockRules(), older]), [3]);
@@ -579,11 +657,17 @@ test("isPrivateEnabled() - it recognises the private rule even if its pattern wa
     assert.equal(isPrivateEnabled([...blockRules(), { ...older, id: 4 }]), false);
 });
 
+test("isPrivateEnabled() - it treats the loopback and link-local rules on their own as off", () => {
+    const [, ...withoutFirst] = privateAllowRules();
+
+    assert.equal(isPrivateEnabled([...blockRules(), ...withoutFirst]), false);
+});
+
 test("isPrivateEnabled() - it recognises the private rule whichever allow action it uses", () => {
     const [{ action: legacyAllow }] = legacyRules({ privateEnabled: true });
-    const stored = { ...privateAllowRule(), action: legacyAllow };
+    const stored = { ...rfc1918Rule, action: legacyAllow };
 
-    assert.notDeepEqual(legacyAllow, privateAllowRule().action);
+    assert.notDeepEqual(legacyAllow, rfc1918Rule.action);
     assert.equal(isPrivateEnabled([...blockRules(), stored]), true);
 });
 
@@ -600,7 +684,7 @@ test("isPrivateEnabled() - it is not fooled by an unrelated rule with the same p
     const stray = { ...userAllowRule(40, "8.8.8.8"), priority: 2 };
 
     assert.equal(isPrivateEnabled([...blockRules(), stray]), false);
-    assert.equal(isPrivateEnabled([...blockRules(), { ...privateAllowRule(), priority: 1 }]), false);
+    assert.equal(isPrivateEnabled([...blockRules(), { ...rfc1918Rule, priority: 1 }]), false);
 });
 
 test("isBlockingInstalled() & planSync() - they ignore fields on a stored rule that the extension does not set", () => {
@@ -615,7 +699,8 @@ test("isBlockingInstalled() & planSync() - they ignore fields on a stored rule t
 
 test("privateRuleIds() - it finds the current rule and every version 1.0.0 private rule", () => {
     assert.deepEqual(privateRuleIds(blockRules()), []);
-    assert.deepEqual(privateRuleIds(withPrivate), [3]);
+    assert.deepEqual(privateRuleIds(withPrivate), [3, 4, 5, 6]);
+    assert.deepEqual(privateRuleIds([...blockRules(), rfc1918Rule]), [3]);
 
     assert.deepEqual(
         privateRuleIds(legacyRules({ privateEnabled: true, allowedIps: ["8.8.8.8"] })).sort((a, b) => a - b),
@@ -634,13 +719,40 @@ test("privateRuleIds() - it leaves out a rule that only shares the private prior
     assert.deepEqual(privateRuleIds([...blockRules(), userRuleAtPrivatePriority, unrelatedFilter]), []);
 });
 
+test("privateRuleIds() - it finds a loopback or link-local rule by its id, priority and action, not its pattern", () => {
+    const [, loopback] = privateAllowRules();
+
+    // A pattern in a different style from the one this version saves. Matches
+    // "http://" or "https://", then "127.".
+    //
+    // Example match: http://127.
+    const older = withPattern(loopback, String.raw`^https?://127\.`);
+
+    assert.deepEqual(privateRuleIds([...blockRules(), older]), [4]);
+    assert.deepEqual(privateRuleIds([...blockRules(), { ...older, priority: PRIORITY.BLOCK }]), []);
+    assert.deepEqual(privateRuleIds([...blockRules(), { ...older, action: { type: ACTION.BLOCK } }]), []);
+    assert.deepEqual(privateRuleIds([...blockRules(), { ...older, id: 7 }]), []);
+});
+
 test("planSync() - it installs the block rules on a fresh install", () => {
     assert.deepEqual(planSync([]), { removeRuleIds: [], addRules: blockRules() });
 });
 
 test("planSync() - it does nothing when the rules are already up to date", () => {
     assert.equal(planSync(blockRules()), null);
-    assert.equal(planSync([userAllowRule(FIRST_USER_RULE_ID, "10.0.0.1"), privateAllowRule(), ...blockRules()]), null);
+    assert.equal(planSync([userAllowRule(FIRST_USER_RULE_ID, "10.0.0.1"), ...privateAllowRules(), ...blockRules()]), null);
+});
+
+test("planSync() - it adds the loopback and link-local rules when only the earlier private rule is stored", () => {
+    const before = [...blockRules(), rfc1918Rule, userAllowRule(29, "8.8.8.8")];
+
+    assert.deepEqual(afterSync(before), [...blockRules(), ...privateAllowRules(), userAllowRule(29, "8.8.8.8")]);
+});
+
+test("planSync() - it removes loopback and link-local rules stored without the private rule", () => {
+    const [, ...withoutFirst] = privateAllowRules();
+
+    assert.deepEqual(afterSync([...blockRules(), ...withoutFirst]), blockRules());
 });
 
 test("planSync() - it replaces every stored rule in one update", () => {
@@ -649,7 +761,7 @@ test("planSync() - it replaces every stored rule in one update", () => {
     const plan = planSync(before);
 
     assert.deepEqual(plan.removeRuleIds, before.map((rule) => rule.id));
-    assert.deepEqual(byId(plan.addRules), [...blockRules(), privateAllowRule(), userAllowRule(29, "8.8.8.8")]);
+    assert.deepEqual(byId(plan.addRules), [...blockRules(), ...privateAllowRules(), userAllowRule(29, "8.8.8.8")]);
 });
 
 test("planSync() - it upgrades version 1.0.0 rules and keeps the user's settings", () => {
@@ -658,7 +770,7 @@ test("planSync() - it upgrades version 1.0.0 rules and keeps the user's settings
 
     assert.deepEqual(after, [
         ...blockRules(),
-        privateAllowRule(),
+        ...privateAllowRules(),
         userAllowRule(29, "8.8.8.8"),
         userAllowRule(30, "1.1.1.1"),
     ]);
@@ -714,7 +826,7 @@ test("planSync() - it upgrades rules saved with an earlier pattern and keeps the
     //
     // Example match: http://10.1.2.3/
     const earlierPrivate = withPattern(
-        privateAllowRule(),
+        rfc1918Rule,
         String.raw`^[a-z]+://(?:10\.\d{1,3}|192\.168)\.\d{1,3}\.\d{1,3}/`,
     );
 
@@ -726,7 +838,7 @@ test("planSync() - it upgrades rules saved with an earlier pattern and keeps the
 
     const after = afterSync([...blockRules(), earlierPrivate, earlierUser]);
 
-    assert.deepEqual(after, [...blockRules(), privateAllowRule(), userAllowRule(31, "8.8.8.8")]);
+    assert.deepEqual(after, [...blockRules(), ...privateAllowRules(), userAllowRule(31, "8.8.8.8")]);
     assert.equal(planSync(after), null);
 });
 

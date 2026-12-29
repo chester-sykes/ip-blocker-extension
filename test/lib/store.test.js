@@ -10,9 +10,8 @@ import assert from "node:assert/strict";
 import {
     FIRST_USER_RULE_ID,
     PRIORITY,
-    RULE_ID,
     blockRules,
-    privateAllowRule,
+    privateAllowRules,
     userAllowRule,
 } from "../../extension/lib/rules.js";
 import {
@@ -65,7 +64,7 @@ test("syncRules() - it upgrades a version 1.0.0 install in place", async () => {
 
     await syncRules(rulesApi);
 
-    assert.deepEqual(stored(), [...blockRules(), privateAllowRule(), userAllowRule(29, "8.8.8.8")]);
+    assert.deepEqual(stored(), [...blockRules(), ...privateAllowRules(), userAllowRule(29, "8.8.8.8")]);
 });
 
 test("syncRules() - it rejects when the rules cannot be read or written", async () => {
@@ -377,7 +376,7 @@ test("isPrivateAllowed() - it rejects when the rules cannot be read", async () =
 test("setPrivateAllowed() - it switches private IPs on and off again", async () => {
     assert.deepEqual(await setPrivateAllowed(rulesApi, true), { ok: true });
     assert.equal(await isPrivateAllowed(rulesApi), true);
-    assert.deepEqual(stored(), [...blockRules(), privateAllowRule()]);
+    assert.deepEqual(stored(), [...blockRules(), ...privateAllowRules()]);
 
     assert.deepEqual(await setPrivateAllowed(rulesApi, false), { ok: true });
     assert.equal(await isPrivateAllowed(rulesApi), false);
@@ -389,7 +388,7 @@ test("setPrivateAllowed() - it is harmless to switch on twice", async () => {
 
     assert.deepEqual(await setPrivateAllowed(rulesApi, true), { ok: true });
 
-    assert.deepEqual(stored(), [...blockRules(), privateAllowRule()]);
+    assert.deepEqual(stored(), [...blockRules(), ...privateAllowRules()]);
 });
 
 test("setPrivateAllowed() - it also removes version 1.0.0 rules that have not been upgraded when switching off", async () => {
@@ -406,22 +405,26 @@ test("setPrivateAllowed() - it also removes version 1.0.0 rules that have not be
     assert.deepEqual(stored(), [...blockRules(), userAllowRule(29, "8.8.8.8")]);
 });
 
-test("setPrivateAllowed() - it replaces version 1.0.0 rules with the current rule when switching on", async () => {
+test("setPrivateAllowed() - it replaces version 1.0.0 rules with the current rules when switching on", async () => {
     const legacy = legacyRules({ privateEnabled: true });
     rulesApi = createFakeRulesApi(legacy);
 
     assert.deepEqual(await setPrivateAllowed(rulesApi, true), { ok: true });
 
-    assert.deepEqual(stored(), [privateAllowRule(), ...legacy.filter((rule) => rule.priority !== PRIORITY.PRIVATE)]);
+    assert.deepEqual(stored(), [...privateAllowRules(), ...legacy.filter((rule) => rule.priority !== PRIORITY.PRIVATE)]);
 });
 
-test("setPrivateAllowed() - it replaces whatever rule holds the private rule's id", async () => {
-    const stray = { ...blockRules()[0], id: RULE_ID.ALLOW_PRIVATE };
-    await rulesApi.updateDynamicRules({ addRules: [stray] });
+test("setPrivateAllowed() - it replaces whatever rules hold the private rules' ids", async () => {
+    const strays = privateAllowRules().map(({ id }) => ({ ...blockRules()[0], id }));
+    await rulesApi.updateDynamicRules({ addRules: strays });
 
     assert.deepEqual(await setPrivateAllowed(rulesApi, true), { ok: true });
+    assert.deepEqual(stored(), [...blockRules(), ...privateAllowRules()]);
 
-    assert.deepEqual(stored(), [...blockRules(), privateAllowRule()]);
+    await rulesApi.updateDynamicRules({ removeRuleIds: strays.map(({ id }) => id), addRules: strays });
+
+    assert.deepEqual(await setPrivateAllowed(rulesApi, false), { ok: true });
+    assert.deepEqual(stored(), blockRules());
 });
 
 test("setPrivateAllowed() - it leaves the user's allow list alone", async () => {

@@ -32,15 +32,22 @@ export const PRIORITY = Object.freeze({ BLOCK: 1, PRIVATE: 2, USER: 3 });
 /**
  * Ids 1-28 are reserved for the extension's own rules: version 1.0.0 used all
  * of them, and its stored rules are still upgraded in place. Addresses added
- * by the user start at 29.
+ * by the user start at 29. The ALLOW ids belong to the private IPs option.
  */
-export const RULE_ID = Object.freeze({ BLOCK_IPV4: 1, BLOCK_IPV6: 2, ALLOW_PRIVATE: 3 });
+export const RULE_ID = Object.freeze({
+    BLOCK_IPV4: 1,
+    BLOCK_IPV6: 2,
+    ALLOW_PRIVATE: 3,
+    ALLOW_LOOPBACK_IPV4: 4,
+    ALLOW_LINK_LOCAL: 5,
+    ALLOW_LOOPBACK_IPV6: 6,
+});
 export const FIRST_USER_RULE_ID = 29;
 
 /**
  * The pattern text below is saved in each user's browser. Stored rules are
  * recognised by their id, priority and action, not by this exact text (see
- * ipFromUserRule and isCurrentPrivateRule), so the text can change between
+ * ipFromUserRule and isPrivateAllow), so the text can change between
  * versions without anyone losing their settings.
  */
 
@@ -89,6 +96,28 @@ const ANY_IPV4 = String.raw`(?:${OCTET}\.){3}${OCTET}`;
  * pattern with chrome.declarativeNetRequest.isRegexSupported in Chrome.
  */
 const PRIVATE_IPV4 = String.raw`(?:10\.\d+|172\.(?:1[6-9]|2\d|3[01])|192\.168)\.\d+\.\d+`;
+
+/**
+ * Matches an IPv4 loopback address: 127.x.x.x.
+ *
+ * Example match: 127.0.0.1
+ */
+const LOOPBACK_IPV4 = String.raw`127\.\d+\.\d+\.\d+`;
+
+/**
+ * Matches an IPv4 link-local address: 169.254.x.x.
+ *
+ * Example match: 169.254.10.20
+ */
+const LINK_LOCAL_IPV4 = String.raw`169\.254\.\d+\.\d+`;
+
+/**
+ * Matches the IPv6 loopback address, in the one spelling Chrome gives it
+ * before it looks at the rules.
+ *
+ * Example match: [::1]
+ */
+const LOOPBACK_IPV6 = String.raw`\[::1\]`;
 
 /**
  * True for one part of an address: a whole number from 0 to 255, written the
@@ -153,12 +182,23 @@ export function blockRules() {
 }
 
 /**
- * Allows the RFC 1918 private ranges: 10/8, 172.16/12 and 192.168/16.
+ * Every rule the private IPs option stores: one for the RFC 1918 ranges
+ * (10/8, 172.16/12 and 192.168/16), then one each for IPv4 loopback (127/8),
+ * IPv4 link-local (169.254/16) and IPv6 loopback (::1). They are separate
+ * rules because Chrome limits the size of each pattern, and PRIVATE_IPV4 is
+ * already close to that limit.
  *
- * @returns {Rule}
+ * @returns {Rule[]}
  */
-export function privateAllowRule() {
-    return rule(RULE_ID.ALLOW_PRIVATE, PRIORITY.PRIVATE, ACTION.ALLOW, HOST_START + PRIVATE_IPV4 + HOST_END);
+export function privateAllowRules() {
+    const allow = (id, host) => rule(id, PRIORITY.PRIVATE, ACTION.ALLOW, HOST_START + host + HOST_END);
+
+    return [
+        allow(RULE_ID.ALLOW_PRIVATE, PRIVATE_IPV4),
+        allow(RULE_ID.ALLOW_LOOPBACK_IPV4, LOOPBACK_IPV4),
+        allow(RULE_ID.ALLOW_LINK_LOCAL, LINK_LOCAL_IPV4),
+        allow(RULE_ID.ALLOW_LOOPBACK_IPV6, LOOPBACK_IPV6),
+    ];
 }
 
 /**
@@ -274,14 +314,19 @@ const LEGACY_PRIVATE_FILTERS = Object.freeze([
 ]);
 
 /**
- * The private allow rule, whichever version of this file built its pattern.
+ * The ids of the rules the private IPs option stores.
+ */
+export const PRIVATE_RULE_IDS = Object.freeze(privateAllowRules().map((r) => r.id));
+
+/**
+ * True for a rule built the way privateAllowRules() builds one, whichever
+ * version of this file wrote its pattern. It does not look at the id.
  *
  * @param {Rule} r
  * @returns {boolean}
  */
-function isCurrentPrivateRule(r) {
+function isPrivateAllow(r) {
     return (
-        r.id === RULE_ID.ALLOW_PRIVATE &&
         r.priority === PRIORITY.PRIVATE &&
         r.action?.type !== ACTION.BLOCK &&
         typeof r.condition?.regexFilter === "string"
@@ -314,15 +359,15 @@ export function isBlockingInstalled(rules) {
 }
 
 /**
- * True when private IPs are switched on: either the current rule is stored,
- * or the complete set that version 1.0.0 used. An incomplete version 1.0.0
- * set counts as off.
+ * True when private IPs are switched on: the RFC 1918 rule is stored (the
+ * other private allow rules do not count on their own), or the complete set
+ * that version 1.0.0 used. An incomplete version 1.0.0 set counts as off.
  *
  * @param {Rule[]} rules
  * @returns {boolean}
  */
 export function isPrivateEnabled(rules) {
-    if (rules.some(isCurrentPrivateRule)) {
+    if (rules.some((r) => r.id === RULE_ID.ALLOW_PRIVATE && isPrivateAllow(r))) {
         return true;
     }
 
@@ -337,7 +382,9 @@ export function isPrivateEnabled(rules) {
  * @returns {number[]}
  */
 export function privateRuleIds(rules) {
-    return rules.filter((r) => isCurrentPrivateRule(r) || isLegacyPrivateRule(r)).map((r) => r.id);
+    return rules
+        .filter((r) => (PRIVATE_RULE_IDS.includes(r.id) && isPrivateAllow(r)) || isLegacyPrivateRule(r))
+        .map((r) => r.id);
 }
 
 /**
@@ -365,7 +412,7 @@ export function planSync(existingRules) {
         userRules.push(userAllowRule(existing.id, ip));
     }
 
-    const desired = [...blockRules(), ...(privateEnabled ? [privateAllowRule()] : []), ...userRules];
+    const desired = [...blockRules(), ...(privateEnabled ? privateAllowRules() : []), ...userRules];
 
     if (fingerprint(desired) === fingerprint(existingRules)) {
         return null;
