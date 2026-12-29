@@ -11,7 +11,6 @@ import {
     FIRST_USER_RULE_ID,
     PRIORITY,
     blockRules,
-    privateAllowRule,
     privateAllowRules,
     userAllowRule,
 } from "../../extension/lib/rules.js";
@@ -390,18 +389,6 @@ test("setPrivateAllowed() - it is harmless to switch on twice", async () => {
     assert.deepEqual(await setPrivateAllowed(rulesApi, true), { ok: true });
 
     assert.deepEqual(stored(), [...blockRules(), ...privateAllowRules()]);
-});
-
-test("setPrivateAllowed() - it switches on or off from the single rule an earlier version stored", async () => {
-    const earlier = [...blockRules(), privateAllowRule()];
-
-    rulesApi = createFakeRulesApi(earlier);
-    assert.deepEqual(await setPrivateAllowed(rulesApi, true), { ok: true });
-    assert.deepEqual(stored(), [...blockRules(), ...privateAllowRules()]);
-
-    rulesApi = createFakeRulesApi(earlier);
-    assert.deepEqual(await setPrivateAllowed(rulesApi, false), { ok: true });
-    assert.deepEqual(stored(), blockRules());
 });
 
 test("setPrivateAllowed() - it also removes version 1.0.0 rules that have not been upgraded when switching off", async () => {

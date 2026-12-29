@@ -8,6 +8,7 @@
  */
 
 import {
+    PRIVATE_RULE_IDS,
     ipFromUserRule,
     isBlockingInstalled,
     isPrivateEnabled,
@@ -260,11 +261,10 @@ export function setPrivateAllowed(rulesApi, enabled) {
         // browser that has just updated may still hold the 18 that version 1.0.0
         // used, and those would keep private addresses allowed with the box unticked.
         const stored = await rulesApi.getDynamicRules();
-        const rules = privateAllowRules();
 
         await rulesApi.updateDynamicRules({
-            removeRuleIds: [...new Set([...rules.map((rule) => rule.id), ...privateRuleIds(stored)])],
-            addRules: enabled ? rules : [],
+            removeRuleIds: [...new Set([...PRIVATE_RULE_IDS, ...privateRuleIds(stored)])],
+            addRules: enabled ? privateAllowRules() : [],
         });
 
         return { ok: true };
