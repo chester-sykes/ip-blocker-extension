@@ -227,7 +227,14 @@ test("userAllowRule() - it only looks at the host of the URL", () => {
 test("userAllowRule() - it allows other ways of writing the listed address, and nothing else", () => {
     const eight = [...blockRules(), userAllowRule(FIRST_USER_RULE_ID, "8.8.8.8")];
 
+    // Each of these is 8.8.8.8 written another way: as one number, in hex and
+    // octal, and with a dot on the end. Chrome rewrites them to 8.8.8.8
+    // before it checks the rules, so they are the address the user allowed.
     assertAllowed(eight, ["http://134744072/", "http://0x8.010.8.8/", "http://8.8.8.8./"]);
+
+    // None of these goes to 8.8.8.8. The first is 8.8.8.9 as one number. The
+    // other two only have 8.8.8.8 in the "user:pass@" part and really go to
+    // 6.6.6.6.
     assertBlocked(eight, ["http://134744073/", "http://x@8.8.8.8@6.6.6.6/", "http://8.8.8.8:80@6.6.6.6/"]);
 });
 
