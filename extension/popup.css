@@ -297,7 +297,7 @@ ul {
 #newIpForm {
     display: flex;
     gap: 0.5rem;
-    margin: 0;
+    margin: 0.5rem 0 0;
 }
 
 /* Styles the text fields. The address in a row looks like plain text until it is edited. */
